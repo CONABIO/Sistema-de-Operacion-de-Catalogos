@@ -52,53 +52,109 @@ class RelNombreCatalogoRegionBiblioController extends Controller
     }
 
     /**
-     * GUARDADO 1: Asociar bibliografía a Característica + Región
-     */
-    public function asociarBiblioCaractRegion(Request $request) {
-        try {
-            DB::connection('catcentral')
-                ->table('RelNombreCatalogoRegionBiblio')
-                ->updateOrInsert(
-                    [
-                        'IdNombre' => $request->params['idNombre'],
-                        'IdCatNombre' => $request->params['idCaract'],
-                        'IdRegion' => $request->params['idRegion'],
-                        'IdTipoDistribucion' => $request->params['idTipDis'],
-                        'IdBibliografia' => $request->params['Biblio'],
-                        'Observaciones' => $request->params['observaciones']
-                    ],
-                    [
-                        'usuario' => $request->usuario ?? 'sistema',
-                        'FechaModificacion' => now()
-                    ]
-                );
-            return response()->json(['message' => 'Asociación con región guardada con éxito']);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
-    }
-
-    /**
      * GUARDADO 2: Asociar bibliografía SOLO a la Característica (Tabla RelNombreCatalogoBiblio)
      */
-    public function asociarBiblioCaractSolo(Request $request) {
-        try {
-            DB::connection('catcentral')
-                ->table('RelNombreCatalogoBiblio')
-                ->updateOrInsert(
-                    [
-                        'IdNombre' => $request->params['idNombre'],
-                        'IdCatNombre' => $request->params['idCaract'],
-                        'IdBibliografia' => $request->params['Biblio']
-                    ],
-                    [
-                        'usuario' => $request->usuario ?? 'sistema',
-                        'FechaModificacion' => now()
-                    ]
-                );
-            return response()->json(['message' => self::MENSAJE_ERROR]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+    public function asociarBiblioCaract(Request $request)
+    {
+        try{
+
+            $relaciones = $request->idsCaract;
+            $biblio = $request->idsBiblio;
+            $idTaxon = $request->idTaxon;
+
+            DB::connection('catcentral')->transaction(function () use (
+                    $relaciones,
+                    $biblio,
+                    $idTaxon
+                ){
+
+                foreach($relaciones as $rel => $relAct){
+                    
+                    foreach($biblio as $bib =>$biblioRel){
+                        if($relAct['tipo'] === "caracteristica"){
+                            log::info("Es caracteristicas");
+                            log::info("IdNombre: ". $idTaxon);
+                            log::info("IdCatNombre: ". $relAct['id']);
+                            log::info("IdBibliografia: ". $biblioRel['id']);
+                            $existe = RelNombreCatalogoBiblio::where("IdNombre", $idTaxon)
+                                                            ->where("IdCatNombre", $relAct['id'])
+                                                            ->where("IdBibliografia", $biblioRel['id'])
+                                                            ->first();  
+                            if(!$existe){
+                                $rel = RelNombreCatalogoBiblio::create([
+                                        'IdNombre' => $idTaxon,
+                                        'IdCatNombre' => $relAct['id'],
+                                        'IdBibliografia' => $biblioRel['id'],
+                                        'Observaciones' => $biblioRel['observacionRel']
+                                    ]);
+                            }else{
+                                Log::info("Existe");
+                                $obsNueva = trim($biblioRel['observacionRel'] ?? '');
+                                $obsAct = trim($existe->Observaciones ?? '');
+
+                                if($obsNueva !== ''){
+                                    $existe -> Observaciones = $obsAct === ''
+                                        ? $obsNueva
+                                        : $obsAct . '; ' . $obsNueva;
+
+                                    $existe->save();
+                                }
+                            }
+                        }else{
+                            $idCaracteristica = explode('-', $relAct['treeKey'])[1];
+                            log::info("Es regiones");  
+                            log::info("IdNombre: " . $idTaxon);
+                            log::info("IdCatNombre: " .  $idCaracteristica);
+                            log::info("IdRegion: " . $relAct['id']);
+                            log::info("IdBibliografia: " . $biblioRel['id']); 
+                            log::info("IdDistribucion: " . $relAct['tipDistribucion']);  
+                            
+                            $existe = RelNombreCatalogoRegionBiblio::where("IdNombre", $idTaxon)
+                                                                ->where("IdCatNombre",  $idCaracteristica)
+                                                                ->where("IdRegion", $relAct['id'])
+                                                                ->where("IdTipoDistribucion", $relAct['tipDistribucion'])
+                                                                ->where("IdBibliografia", $biblioRel['id'])
+                                                                ->first(); 
+                            if(!$existe){
+                                $rel = RelNombreCatalogoRegionBiblio::create([
+                                            'IdNombre' => $idTaxon,
+                                            'IdCatNombre' => $idCaracteristica,
+                                            'IdRegion' => $relAct['id'],
+                                            'IdTipoDistribucion' => $relAct['tipDistribucion'],
+                                            'Observaciones' => $biblioRel['observacionRel'],
+                                            'IdBibliografia' => $biblioRel['id']
+                                        ]);
+                            }else{
+                                Log::info("Existe region");
+
+                                $obsNueva = trim($biblioRel['observacionRel'] ?? '');
+                                $obsAct = trim($existe->Observaciones ?? '');
+
+                                if($obsNueva !== ''){
+                                    $existe -> Observaciones = $obsAct === ''
+                                        ? $obsNueva
+                                        : $obsAct . '; ' . $obsNueva;
+
+                                    $existe->save();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Bibliografías asociadas correctamente'
+            ]);
+
+        }catch (\Throwable $e) {
+
+            Log::error("Error al asociar bibliografías", [
+                'mensaje' => $e->getMessage(),
+                'archivo' => $e->getFile(),
+                'linea' => $e->getLine()
+            ]);
         }
     }
 

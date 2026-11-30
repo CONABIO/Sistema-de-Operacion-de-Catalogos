@@ -37,6 +37,8 @@ const selectedObjetoId = ref(null);
 const selectedObjetoRow = ref(null);
 const esModalEditarObjetoVisible = ref(false);
 
+const observacionRel = ref('prueba');
+
 const objetoParaEditar = ref({
   IdBibliografia: null,
   IdObjeto: null,
@@ -198,6 +200,7 @@ const moduloSocatGrp = ref('RelBiblioGrp');
 const moduloSocatObj = ref('RelBiblioObj');
 
 const cerrarBiblio = async (bibliografiasSeleccionadas) => {
+    console.log("Estoy entrando a la relacion para verificar si entro de verdad");
     dialogFormVisibleBiblio.value = false;
 
     if (!bibliografiasSeleccionadas || bibliografiasSeleccionadas.length === 0) return;
@@ -634,7 +637,11 @@ const traspasaBiblio = () => {
   const id = selectedBibliografia.value.IdBibliografia;
   if (!props.biblioAct.includes(id) &&  !biblioRelacion.value.includes(id)) {
     emit('asociar', id);
-    biblioRelacion.value.push(id);
+    const nuevaRelacion ={
+      id: id,
+      observacionRel: observacionRel.value
+    }
+    biblioRelacion.value.push(nuevaRelacion);
     mostrarNotificacion("Aviso", "Se ha creado la relacion Taxón-Nombre común-Región-Bibliografía correctamente", "success");
   } else {
     mostrarNotificacion("Aviso", "La referencia bibliográfica ya se encuentra relacionada.", "warning");

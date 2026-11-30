@@ -274,23 +274,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/obtener-biblio-nomcomun-region/{idNomComun}/{idRegion}/{idNombre}', [RelNomNomComunRegionBiblioController::class, 'obtenerBiblioNomComunRegion']);
     Route::post('/asociar-biblio-nomcomun-region', [RelNomNomComunRegionBiblioController::class, 'asociarBiblioNomComunRegion']);
+    Route::post('/asociar-biblio-nomcomun-region-bloque', [RelNomNomComunRegionBiblioController::class, 'asociarBiblioNomComunRegionBloque']);
     Route::get('/obtener-biblio-caract-region', [RelNombreCatalogoRegionBiblioController::class, 'obtenerBiblioCaractRegion']);
 
 
     Route::get('/obtener-biblio-caract-region', [RelNombreCatalogoRegionBiblioController::class, 'obtenerBiblioCaractRegion']);
-    Route::post('/asociar-biblio-caract-region', [RelNombreCatalogoRegionBiblioController::class, 'asociarBiblioCaractRegion']);
+    //Route::post('/asociar-biblio-caract-region', [RelNombreCatalogoRegionBiblioController::class, 'asociarBiblioCaractRegion']);/* ************* */
 
     Route::get('/obtener-biblio-caract-solo', [RelNombreCatalogoRegionBiblioController::class, 'obtenerBiblioCaractSolo']);
-    Route::post('/asociar-biblio-caract-solo', [RelNombreCatalogoRegionBiblioController::class, 'asociarBiblioCaractSolo']);
+    Route::post('/asociar-biblio-caract-bloque', [RelNombreCatalogoRegionBiblioController::class, 'asociarBiblioCaract']);
 
     Route::delete('/eliminar-biblio-caract-region', [RelNombreCatalogoRegionBiblioController::class, 'eliminarBiblioCaractRegion']);
     Route::post('/eliminar-biblio-nomcomun-region', [RelNomNomComunRegionBiblioController::class, 'eliminarBiblioNomComunRegion']);
 
-
-
-Route::post('/actualizar-obs-nomcomun-region', [RelNomNomComunRegionBiblioController::class, 'actualizarObservacion']);
-Route::put('/actualizar-obs-relacion-base', [RelNomNomComunRegionBiblioController::class, 'actualizarObsRelacionBase']);
-Route::put('/actualizar-obs-nomcomun-base', [App\Http\Controllers\RelNomNomComunRegionBiblioController::class, 'actualizarObsNomComunBase']);
+    Route::post('/actualizar-obs-nomcomun-region', [RelNomNomComunRegionBiblioController::class, 'actualizarObservacion']);
+    Route::put('/actualizar-obs-relacion-base', [RelNomNomComunRegionBiblioController::class, 'actualizarObsRelacionBase']);
+    Route::put('/actualizar-obs-nomcomun-base', [App\Http\Controllers\RelNomNomComunRegionBiblioController::class, 'actualizarObsNomComunBase']);
 
 
     Route::post('/eliminar-biblio-caract-solo', [RelNombreCatalogoRegionBiblioController::class, 'eliminarBiblioCaractSolo']);

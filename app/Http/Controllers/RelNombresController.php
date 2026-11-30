@@ -417,31 +417,40 @@ class RelNombresController extends Controller
     }
 
     public function altaRelacionesBiblio(RequestAltaRelacionBiblio $request){
-        
+
         $data = $request->all();
 
-        $idNombre = $data['data']['relCompleta']['relIdNombre'];
-        $idNombreRel = $data['data']['relCompleta']['relIdNombreRel'];
-        $idTipoRel = $data['data']['relCompleta']['tipoRel'];
-        $idsBiblio = $data['data']['biblioRel'];
-        $taxAct = $data['data']['taxAct'];
-
+        $idsBiblio = $data['data']['biblioRel'];        
+        
         try{
             DB::beginTransaction();
 
-            foreach($idsBiblio as $clave => $valor){
+            $relaciones = $data['data']['relCompleta'];
 
-                $rel = RelacionBibliografia::create([
-                    'IdNombre' => $idNombre,
-                    'IdNombreRel' => $idNombreRel,
-                    'IdTipoRelacion' => $idTipoRel,
-                    'IdBibliografia' => $valor
-                ]);
+            foreach($relaciones as $val => $relacion){
+                
+                foreach($idsBiblio as $clave => $valor){
+                    
+
+                    $existe = RelacionBibliografia::where('IdNombre', $relacion['relIdNombre'])
+                                                ->where('IdNombreRel', $relacion['relIdNombreRel'])
+                                                ->where('IdTipoRelacion', $relacion['tipoRel'])
+                                                ->where('IdBibliografia', $valor)
+                                                ->exists();
+                    if(!$existe){
+                        $rel = RelacionBibliografia::create([
+                            'IdNombre' => $relacion['relIdNombre'],
+                            'IdNombreRel' => $relacion['relIdNombreRel'],
+                            'IdTipoRelacion' => $relacion['tipoRel'],
+                            'IdBibliografia' => $valor
+                        ]);
+                    }                
+                }
             }
-           
+
             DB::commit();
 
-            $relaciones = Nombre::cargaRelaciones($taxAct)
+            $relaciones = Nombre::cargaRelaciones($data['data']['taxAct'])
                             ->get();  
 
             $relaciones = $relaciones->map(function ($relacion){

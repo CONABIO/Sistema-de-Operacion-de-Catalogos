@@ -27,36 +27,8 @@ class RequestAltaRelacionBiblio extends FormRequest
     public function rules(): array
     {
         return [
-            'data.relCompleta.relIdNombre' => ['required','integer',
-                                    function ($attribute, $value, $fail) {
-                                        $exists = DB::connection('catcentral')
-                                                    ->table('Nombre')
-                                                    ->where('IdNombre', $value)
-                                                    ->exists();
-                                        if (!$exists) {
-                                            $fail("El $attribute no existe en la base de datos.");
-                                        }
-                                    }],
-            'data.relCompleta.relIdNombreRel' => ['required','integer',
-                                    function ($attribute, $value, $fail) {
-                                        $exists = DB::connection('catcentral')
-                                                    ->table('Nombre')
-                                                    ->where('IdNombre', $value)
-                                                    ->exists();
-                                        if (!$exists) {
-                                            $fail("El $attribute no existe en la base de datos.");
-                                        }
-                                    }],
-            'data.relCompleta.tipoRel' => ['required','integer', 
-                                function ($attribute, $value, $fail) {
-                                        $exists = DB::connection('catcentral')
-                                                    ->table('Tipo_Relacion')
-                                                    ->where('IdTipoRelacion', $value)
-                                                    ->exists();
-                                        if (!$exists) {
-                                            $fail("El $attribute no existe en la base de datos.");
-                                        }
-                                    }],
+            'data.relCompleta' => ['required','array', 'min:1'],
+            
             'data.biblioRel' => ['required','array', 'min:1'],
             
             'data.biblioRel.*' => ['integer',
