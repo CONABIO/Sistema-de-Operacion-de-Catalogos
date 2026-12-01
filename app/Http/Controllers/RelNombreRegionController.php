@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Helpers\Helpers;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Models\RelNombreRegionBiblio;
 
 class RelNombreRegionController extends Controller
 {
@@ -30,29 +32,53 @@ class RelNombreRegionController extends Controller
 
 
     public function asociarBiblio(Request $request)
-{
-    $request->validate([
-        'IdNombre' => 'required|integer',
-        'IdRegion' => 'required|integer',
-        'IdTipoDistribucion' => 'required|integer',
-        'IdBibliografia' => 'required|integer',
-    ]);
+    {
+  
+        $idsRegion = $request['idsRegion'];
+        $idsBiblio = $request['idsBiblio'];
+        $idTaxon = $request['idTaxon'];
 
-    DB::connection('catcentral')->table('RelNombreRegionBiblio')->updateOrInsert(
-        [
-            'IdNombre' => $request->IdNombre,
-            'IdRegion' => $request->IdRegion,
-            'IdTipoDistribucion' => $request->IdTipoDistribucion,
-            'IdBibliografia' => $request->IdBibliografia
-        ],
-        [
-            'FechaCaptura' => now(),
-            'Observaciones' => $request->Observaciones ?? null
-        ]
-    );
+        try{
+            DB::beginTransaction();
 
-    return response()->json(['message' => 'Bibliografía asociada correctamente'], 200);
-}
+            foreach($idsRegion as $idReg => $region){
+                foreach($idsBiblio as $idBiblio => $biblio){
+
+                    $existe = RelNombreRegionBiblio::where('IdNombre', $idTaxon)
+                                                ->where('IdRegion', $region['IdRegion'])
+                                                ->where('IdTipoDistribucion', $region['TipoDistribucion']['id'])
+                                                ->where('IdBibliografia', $biblio['id']) 
+                                                ->first();
+                    if(!$existe){
+                        $rel = RelNombreRegionBiblio::create([
+                            'IdNombre' => $idTaxon,
+                            'IdRegion' => $region['IdRegion'],
+                            'IdTipoDistribucion' => $region['TipoDistribucion']['id'],
+                            'IdBIbliografia' => $biblio['id'],
+                            'Observaciones' => $biblio['observacionRel']
+                        ]);
+                    }else{
+                        $obsNueva = trim($biblio['observacionRel']);
+                        $obsAct = trim($existe->Observaciones ?? '');
+
+                        if($obsNueva !== ''){
+                            $existe->Observaciones = $obsAct === ''
+                                ? $obsNueva
+                                : $obsAct . '; ' . $obsNueva; 
+                            
+                            $existe->save();
+                        }
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Bibliografía asociada correctamente'], 200);
+
+        }catch(\Exception $e){
+            DB::rollBack();
+            throw $e;
+        }
+    }
 
 
 

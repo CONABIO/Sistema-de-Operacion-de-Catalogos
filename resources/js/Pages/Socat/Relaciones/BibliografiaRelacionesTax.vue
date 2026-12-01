@@ -235,7 +235,6 @@
 
     const handleSelectionChange = (seleccionados) => {
 
-        console.log("Registros seleccionados:", seleccionados);
         relacionAct.value = seleccionados;
 
     };

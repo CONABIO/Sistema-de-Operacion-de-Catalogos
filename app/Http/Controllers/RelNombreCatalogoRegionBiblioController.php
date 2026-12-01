@@ -72,10 +72,7 @@ class RelNombreCatalogoRegionBiblioController extends Controller
                     
                     foreach($biblio as $bib =>$biblioRel){
                         if($relAct['tipo'] === "caracteristica"){
-                            log::info("Es caracteristicas");
-                            log::info("IdNombre: ". $idTaxon);
-                            log::info("IdCatNombre: ". $relAct['id']);
-                            log::info("IdBibliografia: ". $biblioRel['id']);
+                            
                             $existe = RelNombreCatalogoBiblio::where("IdNombre", $idTaxon)
                                                             ->where("IdCatNombre", $relAct['id'])
                                                             ->where("IdBibliografia", $biblioRel['id'])
@@ -88,7 +85,7 @@ class RelNombreCatalogoRegionBiblioController extends Controller
                                         'Observaciones' => $biblioRel['observacionRel']
                                     ]);
                             }else{
-                                Log::info("Existe");
+                                
                                 $obsNueva = trim($biblioRel['observacionRel'] ?? '');
                                 $obsAct = trim($existe->Observaciones ?? '');
 
@@ -101,13 +98,7 @@ class RelNombreCatalogoRegionBiblioController extends Controller
                                 }
                             }
                         }else{
-                            $idCaracteristica = explode('-', $relAct['treeKey'])[1];
-                            log::info("Es regiones");  
-                            log::info("IdNombre: " . $idTaxon);
-                            log::info("IdCatNombre: " .  $idCaracteristica);
-                            log::info("IdRegion: " . $relAct['id']);
-                            log::info("IdBibliografia: " . $biblioRel['id']); 
-                            log::info("IdDistribucion: " . $relAct['tipDistribucion']);  
+                            $idCaracteristica = explode('-', $relAct['treeKey'])[1]; 
                             
                             $existe = RelNombreCatalogoRegionBiblio::where("IdNombre", $idTaxon)
                                                                 ->where("IdCatNombre",  $idCaracteristica)
@@ -125,7 +116,6 @@ class RelNombreCatalogoRegionBiblioController extends Controller
                                             'IdBibliografia' => $biblioRel['id']
                                         ]);
                             }else{
-                                Log::info("Existe region");
 
                                 $obsNueva = trim($biblioRel['observacionRel'] ?? '');
                                 $obsAct = trim($existe->Observaciones ?? '');

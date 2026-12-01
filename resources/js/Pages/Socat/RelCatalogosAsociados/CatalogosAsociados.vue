@@ -711,6 +711,7 @@
                                             :mostrarTipoDist="true"
                                             :habOpciones="habOpciones"
                                             :mostrarSeleccionable = "true"
+                                            @selection-change="regionesSeleccionadas"
                                             @row-click="clickRegResumenTaxon" />
                                     </div>
                                 </div>
@@ -878,6 +879,12 @@ const marcarTodos = (treeRef, listaNodos, campoKey, marcar, soloNombre = false) 
 
     tree.setCheckedKeys(ids, false);
 };
+
+const regionesSeleccionadas = (seleccionados) =>{
+
+    regionesSelecc.value = seleccionados;
+
+}
 
 const cancelarEdicionRegion = () => {
     if (!editandoFilaRegion.value) return;
@@ -1444,9 +1451,14 @@ const dialogFormVisibleBiblio = ref(false);
 const abrirBiblio = () => {
     let seleccionados;
 
-    seleccionados = arbolNomComSin.value?.getCheckedNodes() ?? [];
+    
+
+    console.log("Entre a la funcion de abrirBiblio");
     
     if (tabInicial.value === 'NomComun') {
+        
+        seleccionados = arbolNomComSin.value?.getCheckedNodes() ?? [];
+
         if (tablaNomComunAsociados.value.length === 0) {
             mostrarNotificacion("Aviso", "Primero debe asociar nombres comunes junto sus regiones para asociar bibliografías", "warning");
             return;
@@ -1457,7 +1469,8 @@ const abrirBiblio = () => {
         }
     }
     else if (tabInicial.value === 'Region') {
-        if (!idRegionSeleccionada.value) {
+        console.log("Entre a la validacion por region");
+        if (!regionesSelecc.value) {
             mostrarNotificacion("Aviso", "Por favor seleccione una región de la lista izquierda primero.", "warning");
             return;
         }
@@ -1471,18 +1484,14 @@ const cerrarBiblio = async(idsBiblio) => {
     let seleccion;
 
     switch(tabInicial.value){
-        /*case 'Caracteristicas':
-            
-        break;*/
         case 'NomComun':
             seleccion = arbolNomComSin.value?.getCheckedNodes() ?? [];
             if (seleccion.length === 0 || !props.taxonAct.id) {
                alert("Faltan datos para realizar la asociación (Nombre común o Región).");
                 return;
             }
-            try{
-                console.log("Estos son los nombres comunes seleccionados: ", seleccion);
-                console.log("Estas son las bibliografias pasadas: ", idsBiblio);
+
+            try{                
                 
                 const resp = await axios.post('/asociar-biblio-nomcomun-region-bloque', {
                     idsNomComun: seleccion,
@@ -1496,8 +1505,34 @@ const cerrarBiblio = async(idsBiblio) => {
             }catch(error){
                 console.error("ERROR AL VINCULAR NOM COMUN:", error.response?.data);
             }
+
             break;
         case 'Region':
+            if (regionesSelecc.value.length === 0 || !props.taxonAct.id) {
+               alert("Faltan datos para realizar la asociación (Región).");
+                return;
+            }
+
+            console.log("Estos son los ids de regiones: ", regionesSelecc.value);
+            console.log("Estos son los ids de bibliografia: ", idsBiblio);
+            console.log("Este es el id de taxon: ", props.taxonAct.id);
+
+            try{                
+                const resp = await axios.post('/asociar-biblio-region-taxon', {
+                    idsRegion: regionesSelecc.value,
+                    idsBiblio: idsBiblio,
+                    idTaxon: props.taxonAct.id
+                });
+
+                if(resp.status === 200){
+                    await cargarBibliografiasRelacionadas();
+                }
+            }catch(error){
+                console.error("ERROR AL VINCULAR NOM COMUN:", error.response?.data);
+            }
+
+            console.log("Estas son las regiones seleccionadas: ", regionesSelecc.value);
+            console.log("Estas son las bibliografias selccionadas: ", idsBiblio);
             break;
     }
 
@@ -1724,6 +1759,7 @@ const tipoSeleccion = ref('');
 const tablaNomComunAsociados = ref([]);
 const tabInicial = ref("NomComun");
 const idRegionSeleccionada = ref(null);
+const regionesSelecc = ref([]);
 const idCaractSeleccionada = ref(null);
 const idRegionCaractSeleccionada = ref(null);
 const idTipoDistSeleccionada = ref(null);
