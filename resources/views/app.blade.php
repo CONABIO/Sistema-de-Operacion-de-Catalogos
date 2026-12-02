@@ -45,7 +45,7 @@
 <body class="font-sans antialiased">
     @inertia
 
-¿<script>
+<script>
     (function() {
     const MINUTES_TOTAL = 120;
     const WARNING_SECONDS = 30;
@@ -73,8 +73,6 @@
         if (alertActive) Swal.close();
 
         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-        console.log('Ejecutando salida segura...');
 
         fetch('/logout', {
             method: 'POST',

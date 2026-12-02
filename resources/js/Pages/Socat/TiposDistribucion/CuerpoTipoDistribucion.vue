@@ -99,7 +99,7 @@ const mostrarNotificacionError = (titulo, mensaje, tipo = "info", duracion = 500
     notificacionTitulo.value = titulo;
     notificacionMensaje.value = mensaje;
     notificacionTipo.value = tipo;
-    notificacionDuracion.value = 0;
+    notificacionDuracion.value = duracion;
     notificacionVisible.value = true;
 };
 const cerrarNotificacion = () => {
@@ -121,7 +121,7 @@ const cerrarModal = () => {
 const handleFormSubmited = (datosDelFormulario) => {
     cerrarModal();
     const esEdicion = datosDelFormulario.accionOriginal === 'editar';
-    const nombreNuevoTrim = datosDelFormulario.Descripcion.trim().toLowerCase();
+
     const mensajeDuplicado = esEdicion
         ? "El tipo de distribución que desea modificar ya existe, las modificaciones no se realizaron."
         : "El tipo de distribución que desea ingresar ya existe.";
@@ -205,18 +205,17 @@ const handleFormSubmited = (datosDelFormulario) => {
 
 const eliminarTipoDistribucion = (idTipoDistribucion) => {
     const procederConEliminacion = async () => {
-        const nombreItem = itemAEliminar ? `"${itemAEliminar.Descripcion}"` : 'el registro';
+
         try {
             ElMessageBox.close();
-            const itemAEliminar = currentData.value.find(item => item.IdTipoDistribucion === idTipoDistribucion);
+
             await axios.delete(`/tipos-distribucion/${idTipoDistribucion}`);
             if (tablaRef.value) {
                 tablaRef.value.fetchData();
             }
             mostrarNotificacion("Eliminación", `El tipo de distribución  fue eliminado correctamente.`, "success");
         } catch (apiError) {
-            mostrarNotificacionError('Aviso', `El tipo de distribución seleccionado no se puede eliminar. Este tipo de distribución esta asociado.`, 'success');
-
+            mostrarNotificacionError('Aviso', apiError.response.data.message, 'warning');
         }
     };
     const cancelarEliminacion = () => { ElMessageBox.close(); };
@@ -244,7 +243,7 @@ const eliminarTipoDistribucion = (idTipoDistribucion) => {
             <TablaFiltrable ref="tablaRef" class="flex-grow" :columnas="columnasDefinidas" v-model:datos="currentData"
                 v-model:total-items="totalItems" endpoint="/busca-tipo-distribucion" id-key="IdTipoDistribucion"
                 @editar-item="editarTipoDistribucion" @eliminar-item="eliminarTipoDistribucion"
-                @nuevo-item="nuevoTipoDistribucion"  @row-click="manejarClickFila"
+                @nuevo-item="nuevoTipoDistribucion"  @row-click="manejarClickFila" :moduloSocat="'MnuCatTipDist'"
                 :botCerrar = "props.modal" @cerrar="emit('cerrar')">
                 <template #expand-column>
                     <el-table-column type="expand">

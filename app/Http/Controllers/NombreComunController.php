@@ -6,6 +6,7 @@ use App\Models\NomComun;
 use App\Models\RelNomNomComunRegion;
 use App\Models\RelNomNomComunRegionBiblio;
 use App\Models\Region;
+use App\Helpers\Helpers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,7 +19,6 @@ class NombreComunController extends Controller
 
     public function index()
     {
-        Log::info("Mostrando el índice de Nombres Comunes");
 
         $nombresComunes = NomComun::orderBy('NomComun')->paginate(100);
 
@@ -105,7 +105,9 @@ class NombreComunController extends Controller
     public function update(Request $request, $IdNomComun)
     {
         $nombreComun = NomComun::find($IdNomComun);
-        if (!$nombreComun) return response()->json(['message' => 'Not found'], 404);
+        if (!$nombreComun){
+                return response()->json(['message' => 'Not found'], 404);
+            }
         $existing = NomComun::where(DB::raw('lower(NomComun)'), strtolower($request->NomComun))
             ->where(DB::raw('lower(Lengua)'), strtolower($request->Lengua ?? ''))
             ->where('IdNomComun', '!=', $IdNomComun)
@@ -140,7 +142,9 @@ class NombreComunController extends Controller
         $sortOrder = $request->sortOrder ?? 'asc';
 
         $registroReferencia = NomComun::find($id);
-        if (!$registroReferencia) return response()->json(['page' => 1]);
+        if (!$registroReferencia){
+                return response()->json(['page' => 1]);
+            }
 
         $operador = (strtolower($sortOrder) === 'asc') ? '<' : '>';
 
@@ -160,13 +164,34 @@ class NombreComunController extends Controller
 
     public function destroy($IdNomComun)
     {
-        Log::info("Eliminando Nombre Común con ID: {$IdNomComun}");
+        $nombreComun = NomComun::find($IdNomComun);
+
+        if (!$nombreComun) {
+            Log::warning("Nombre Común no encontrado con ID: {$IdNomComun}");
+            return response()->json(['message' => 'Nombre Común no encontrado'], 404);
+        }
+
         try {
-            $nombreComun = NomComun::findOrFail($IdNomComun);
+            $tieneBiblio = RelNomNomComunRegionBiblio::where('IdNomComun', $IdNomComun)->exists();
+            if ($tieneBiblio) {
+                return response()->json([
+                    'message' => 'No se puede eliminar el nombre común tiene referencias bibliográficas asociadas.',
+                    'origen' => 'RelNomNomComunRegionBiblio'
+                ], 409);
+            }
+
+            $tieneRegion = RelNomNomComunRegion::where('IdNomComun', $IdNomComun)->exists();
+            if ($tieneRegion) {
+                return response()->json([
+                    'message' => 'No se puede eliminar el nombre común está asignado a nombres taxonómicos y/o regiones.',
+                    'origen' => 'RelNomNomComunRegion'
+                ], 409);
+            }
+
             $nombreComun->delete();
 
-            Log::info("Nombre Común eliminado con ID: {$IdNomComun}");
             return response()->json(['message' => 'Nombre Común eliminado exitosamente'], 200);
+
         } catch (\Exception $e) {
             Log::error("Error al eliminar Nombre Común con ID: {$IdNomComun}: {$e->getMessage()}");
             return response()->json(['message' => 'Error al eliminar Nombre Común'], 500);
@@ -232,69 +257,82 @@ class NombreComunController extends Controller
         ]);
     }
 
-    public function cargaNombresComunes($IdNombre)
+public function cargaNombresComunes($IdNombre)
+{
+    $datos = RelNomNomComunRegion::from('RelNomNomComunRegion as rnncr')
+        ->leftJoin('RelNomNomComunRegionBiblio as rnncrb', function ($join){
+            $join->on('rnncrb.IdNomComun', 'rnncr.IdNomComun')
+                 ->on('rnncrb.IdNombre', 'rnncr.IdNombre')
+                 ->on('rnncrb.IdRegion', 'rnncr.IdRegion');
+        })
+        ->join('NomComun as nc', 'nc.IdNomComun', 'rnncr.IdNomComun')
+        ->select('rnncr.IdNomComun', 'nc.NomComun', 'nc.Lengua', 'nc.Observaciones AS ObsNomCom',
+                 'rnncr.IdNombre', 'rnncr.IdRegion', 'rnncr.Observaciones AS ObsRel',
+                DB::raw('COUNT(rnncrb.IdBibliografia) as BiblioCount')
+        )
+        ->where('rnncr.IdNombre', $IdNombre)
+        ->groupBy('rnncr.IdNomComun', 'rnncr.IdNombre', 'rnncr.IdRegion', 'nc.NomComun', 'nc.Lengua', 'nc.Observaciones', 'rnncr.Observaciones')
+        ->orderBy('nc.NomComun', 'asc')
+        ->get();
+
+    $idsRegiones = $datos->pluck('IdRegion')->unique();
+    $todosLosNodosRegiones = Region::orderBy('NombreRegion')->get()->keyBy('IdRegion')->all();
+    $treeData = $this->buildRegionTreeBatch($todosLosNodosRegiones);
+    $regionesIndexadas = $this->aplanadoAscendencia($treeData, $idsRegiones);
+
+    $agrupado = $datos->groupBy('IdNomComun')->map(function ($registro) use ($regionesIndexadas){
+        $valor = $registro->first();
+
+        $totalBiblioPadre = $registro->sum('BiblioCount');
+        $urlBiblioPadre = $totalBiblioPadre > 0 ? Helpers::IMG_LIBRO_VERDE : Helpers::IMG_LIBRO_ROJO;
+
+        return [
+            'id' => $valor->IdNomComun,
+            'IdNomComun' => $valor->IdNomComun,
+            'NombreComun' => $valor->NomComun,
+            'Lengua' => $valor->Lengua,
+            'Observaciones' => $valor->ObsNomCom,
+            'Biblio' => ['texto' => '', 'url' => $urlBiblioPadre],
+            'Regiones' => $registro->map(function ($item) use ($regionesIndexadas) {
+                $urlBiblio = $item->BiblioCount > 0 ? Helpers::IMG_LIBRO_VERDE : Helpers::IMG_LIBRO_ROJO;
+
+                return [
+                    'id' => 'reg-' . $item->IdRegion . '-' . $item->IdNomComun,
+                    'IdRegion' => $item->IdRegion,
+                    'IdNomComun' => $item->IdNomComun,
+                    'Region' => $regionesIndexadas[$item->IdRegion]['Region'] ?? '',
+                    'Biblio' => ['texto'=> '', 'url' => $urlBiblio],
+                    'Observaciones' => $item->ObsRel,
+                    'ObservacionesReg' => $item->ObsRel,
+                ];
+            })
+            ->sortBy('Region')
+            ->values()
+        ];
+    });
+
+    $resultadoFinal = $agrupado->sortBy('NombreComun')->values();
+
+    return response()->json($resultadoFinal);
+}
+
+public function relaciones($IdNomComun)
     {
-        //En esta sentencia se maneja el control de los inner join manejados por medio de funciones
-        $datos = RelNomNomComunRegion::from('RelNomNomComunRegion as rnncr')
-                            ->join('RelNomNomComunRegionBiblio as rnncrb', function ($join){
-                                $join->on('rnncrb.IdNomComun', 'rnncr.IdNomComun')
-                                     ->on('rnncrb.IdNombre', 'rnncr.IdNombre')
-                                     ->on('rnncrb.IdRegion', 'rnncr.IdRegion');
-                            })
-                            ->join('NomComun as nc', 'nc.IdNomComun', 'rnncr.IdNomComun')
-                        ->select('rnncr.IdNomComun', 'nc.NomComun', 'nc.Lengua', 'nc.Observaciones AS ObsNomCom',
-                                 'rnncr.IdNombre', 'rnncr.IdRegion', 'rnncr.Observaciones AS ObsRel',
-                                    DB::raw('COUNT(rnncrb.IdBibliografia) as Biblio')
-                        )
-                        ->where('rnncr.IdNombre', $IdNombre)
-                        ->groupBy('rnncr.IdNomComun',
-                                  'rnncr.IdNombre',
-                                  'rnncr.IdRegion',
-                                  'nc.NomComun',
-                                  'nc.Lengua',
-                                  'nc.Observaciones',
-                                  'rnncr.Observaciones')
-                        ->get();
+        $nombreComun = NomComun::find($IdNomComun);
 
-        $idsRegiones = $datos->pluck('IdRegion')->unique();
+        if (!$nombreComun) {
+            return response()->json(['message' => 'Nombre Común no encontrado'], 404);
+        }
 
-        $todosLosNodosRegiones = Region::orderBy('NombreRegion')
-                                       ->get()
-                                       ->keyBy('IdRegion')
-                                       ->all();
+        $relaciones = RelNomNomComunRegion::from('RelNomNomComunRegion as rnncr')
+            ->join('Nombre as n', 'n.IdNombre', '=', 'rnncr.IdNombre')
+            ->leftJoin('Region as r', 'r.IdRegion', '=', 'rnncr.IdRegion')
+            ->where('rnncr.IdNomComun', $IdNomComun)
+            ->select('n.IdNombre', 'n.Nombre', 'r.IdRegion', 'r.NombreRegion')
+            ->distinct()
+            ->orderBy('n.Nombre')
+            ->get();
 
-        $treeData = $this->buildRegionTreeBatch($todosLosNodosRegiones);
-
-        $regionesIndexadas = $this->aplanadoAscendencia($treeData, $idsRegiones);
-
-        $agrupado = $datos
-                ->groupBy('IdNomComun')
-                ->map(function ($registro) use ($regionesIndexadas){
-                    $valor = $registro->first();
-
-                    return[
-                        'IdNomComun' => $valor -> IdNomComun,
-                        'NombreComun' => $valor -> NomComun,
-                        'Lengua' => $valor -> Lengua,
-                        'Observaciones' => $valor->ObsNomCom,
-                        'Regiones' => $registro->map(function ($item) use ($regionesIndexadas, $valor) {
-                            if($valor->Biblio > 0){
-                                    $biblio = '/storage/images/Libro_Verde.svg';
-                            }else{
-                                    $biblio = '/storage/images/Libro_Rojo.svg';
-                            }
-                            return[
-                                'IdRegion' => $item -> IdRegion,
-                                'Region' => $regionesIndexadas[$item->IdRegion]['Region'] ?? '',
-                                'Biblio' => ['texto'=> '',
-                                       'url'=>$biblio],
-                                'ObservacionesReg' => $item->ObsRel,
-                            ];
-                        }) -> values()
-                    ];
-                })
-                -> values();
-
-        return response()->json($agrupado);
+        return response()->json(['relaciones' => $relaciones]);
     }
 }

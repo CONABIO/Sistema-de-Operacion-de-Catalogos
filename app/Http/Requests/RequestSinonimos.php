@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class RequestSinonimos extends FormRequest
 {
+
+    private const ESTADO_VALIDO = 'Válido';
+    private const ESTADO_CORRECTO = 'Correcto';
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -56,7 +60,7 @@ class RequestSinonimos extends FormRequest
     }
 
     public function withValidator($validator){
-        //Log::info('Request completo:', $this->all());
+
 
         $validator->after(function ($validator){
             $taxonAct = $this->input('params.taxonAct', []); 
@@ -91,12 +95,12 @@ class RequestSinonimos extends FormRequest
 
             // === Conteo de registros validos ===
             $contValidoAct = $filtraVal->contains(function ($rel) {
-                return in_array(data_get($rel, 'Nombrecompleto.estatus'), ['Válido', 'Correcto']);
+                return in_array(data_get($rel, 'Nombrecompleto.estatus'), [self::ESTADO_VALIDO, self::ESTADO_CORRECTO], true);
             });
 
             // === Conteo de registros relacionados ===
             $conValidoRel = $filtraRel->contains(function ($rel) {
-                return in_array(data_get($rel, 'Nombrecompleto.estatus'), ['Válido', 'Correcto']);
+                return in_array(data_get($rel, 'Nombrecompleto.estatus'), [self::ESTADO_VALIDO, self::ESTADO_CORRECTO], true);
             });
 
             $estatusAct = data_get($taxonAct, 'estatus');
@@ -115,41 +119,35 @@ class RequestSinonimos extends FormRequest
                 ->exists();
 
             if($exists){
-                log::info("La relación que intenta crear ya existe");
                 $validator->errors()->add('relacion', 'La relación entre estos taxones ya existe.');
             }
             
             // 1. No deben tener el mismo estatus
             if ($estatusAct && $estatusRel && $estatusAct === $estatusRel) {
-                Log::info("No pase la validacion 1");
                 $validator->errors()->add('estatus', 'El taxón actual y el taxón a relacionar no puede tener el mismo estatus.');
             }
 
             // 2. Si taxonAct es "Sinonimo", no debe tener más de un válido relacionado
             $contValido = collect(data_get($taxonAct, 'relaciones', []))->some(function ($rel) {
-                return in_array(data_get($rel, 'NombreCompleto.estatus'), ['Válido', 'Correcto']);
+                return in_array(data_get($rel, 'NombreCompleto.estatus'), [self::ESTADO_VALIDO, self::ESTADO_CORRECTO], true);
             });
 
-            if ($estatusAct === "Sinonimo" && $contValido && $estatusRel === "Válido") {
-                Log::info("No pase la validacion 2");
+            if ($estatusAct === "Sinonimo" && $contValido && $estatusRel === self::ESTADO_VALIDO) {
                 $validator->errors()->add('estatus', 'El taxón actual ya tiene una relación con un taxón válido.');
             }
 
             // 3. No puede ser ND
             if ($estatusAct === "ND") {
-                Log::info("No pase la validacion 3");
                 $validator->errors()->add('estatus', 'El taxón actual tiene estatus ND y no puede tener relaciones de sinonimia.');
             }
 
             // 4. No se permiten relaciones si alguno es superior a familia
             if ($idNivelAct < 5 || $idNivelRel < 5) {
-                Log::info("No pase la validacion 4");
                 $validator->errors()->add('categoria', 'No se puede tener relaciones de sinonimia en taxones de categoría superior a familia.');
             }
 
             //5. No se permite la relación si el taxón relacionado ya cuenta con un valido
             if ($contValidoAct > 0 || $conValidoRel > 0){
-                Log::info("No se paso la validacion 5");
                 $validator->errors()->add('validos', 'No se puede tener relaciones de sinonimia si el taxón relacionado tiene una relación valida.');
             } 
         });

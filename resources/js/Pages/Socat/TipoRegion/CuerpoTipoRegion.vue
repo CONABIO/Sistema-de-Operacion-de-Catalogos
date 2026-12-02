@@ -13,6 +13,10 @@ import { ElTree, ElMessage, ElMessageBox, ElInput, ElRadioGroup, ElRadio, ElForm
 import { router, usePage } from "@inertiajs/vue3";
 import LayoutCuerpo from '@/Components/Biotica/LayoutCuerpo.vue';
 import BotonSalir from '@/Components/Biotica/SalirButton.vue';
+import usePermisos from '@/composables/usePermisos';
+
+const { permisos } = usePermisos();
+const moduloSocat = ref('MnuCatTipReg');
 
 const notificacionVisible = ref(false);
 const notificacionTitulo = ref("");
@@ -45,6 +49,12 @@ const props = defineProps({
         default: false
     }
 });
+
+const hasPermisos = (etiqueta, modulo) => {
+    const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+
+    return permiso[modulo];
+};
 
 const handleNodeExpand = (data) => {
     expandedNodeIds.value.add(data.IdTipoRegion);
@@ -389,7 +399,9 @@ const proceedWithDeletion = (nodeId, nombre) => {
             });
         },
         onError: (error) => {
-            const mensajeError = error.message || "Ocurrió un error al intentar eliminar.";
+            const mensajeError = error.message
+                || (typeof error === 'object' ? Object.values(error).flat()[0] : null)
+                || "Ocurrió un error al intentar eliminar.";
             mostrarNotificacion("Aviso", mensajeError, "warning");
         },
     });
@@ -477,11 +489,11 @@ const handleNodeDoubleClick = (data) => {
                     <div class="right-header-content">
                         <div class="action-group">
                             <NuevoButton @crear="abrirModalParaInsertar" toolPosicion="bottom"
-                                :disabled="esModalVisible" />
+                                :disabled="esModalVisible" v-if="hasPermisos(moduloSocat, 'Altas')"/>
                             <EditarButton @editar="abrirModalParaEditar" toolPosicion="bottom"
-                                :disabled="isAccionDependienteDeNodoDeshabilitada" />
+                                :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Cambios')"/>
                             <EliminarButton @eliminar="handleEliminar" toolPosicion="bottom"
-                                :disabled="isAccionDependienteDeNodoDeshabilitada" />
+                                :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Bajas')"/>
 
                             <BotonSalir v-if="!isModal" />
 
@@ -498,7 +510,6 @@ const handleNodeDoubleClick = (data) => {
                 @node-collapse="handleNodeCollapse" @node-click="handleNodeSelected"
                 @node-dblclick="handleNodeDoubleClick" class="custom-element-tree">
                 <template #default="{ node, data }">
-                    <!-- Quitamos el tooltip y dejamos solo el span -->
                     <span :id="`tree-node-${data.IdTipoRegion}`" class="custom-tree-node-content">
                         {{ node.label }}
                     </span>
@@ -533,7 +544,7 @@ const handleNodeDoubleClick = (data) => {
 
                         <el-form-item prop="Descripcion" label="Descripción del tipo de región:">
                             <el-input  type="textarea" ref="descripcionInputRef" v-model="formModal.Descripcion"
-                                placeholder="Ingrese la descripción" clearable maxlength="255" show-word-limit 
+                                placeholder="Ingrese la descripción" clearable maxlength="255" show-word-limit
                                 @keydown.enter.prevent :autosize="{ minRows: 1, maxRows: 2 }" resize="none" />
                         </el-form-item>
 
@@ -742,10 +753,7 @@ const handleNodeDoubleClick = (data) => {
 }
 
 .dialog-body-container {
-    background-color: #f3f3f3;
-    padding: 20px 24px;
     border: 3px;
-    text-align: left;
     border-radius: 10px;
     background-color: #ffffff;
     padding: 20px 24px;
