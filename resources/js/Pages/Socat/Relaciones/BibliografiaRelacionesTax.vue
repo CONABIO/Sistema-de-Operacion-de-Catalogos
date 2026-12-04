@@ -46,6 +46,8 @@
                                         :mostrarEditar = "false"
                                         :mostrarBorrar = "false"
                                         :mostrarSalir = "false"
+                                        :mostrarSeleccionable = "true"
+                                        @selection-change="handleSelectionChange"
                                         @row-click = "manejaClick">
                                         <template #expand-column>
                                             <el-table-column type="expand">
@@ -231,13 +233,19 @@
         return permiso[modulo];
     };    
 
+    const handleSelectionChange = (seleccionados) => {
+
+        relacionAct.value = seleccionados;
+
+    };
+
     const manejaClick = (row) => {        
         tipRelacion.value = row.TipoRelacion.texto;
         taxonRelacionado.value = row.Nombrecompleto.texto; 
         bibliografiaRel.value = row.bibliografia;
         observacionRel.value = row.bibliografia.ObsRelBiblio;
         habObservaciones.value = true;
-        relacionAct.value = row.TipoRelacion.relCompleta;
+        //relacionAct.value = row.TipoRelacion.relCompleta;
         habNuevaBiblio.value = true;
     }
 
@@ -248,9 +256,13 @@
 
     const crear = () => {
 
-        if(taxonRelacionado.value != ""){
+        if(relacionAct.value.length > 0){
 
-            idsBiblioActuales.value = bibliografiaRel.value.map(item => item.IdBibliografia);
+            if(relacionAct.value.length === 1){
+                idsBiblioActuales.value = bibliografiaRel.value.map(item => item.IdBibliografia);
+            }else{
+                idsBiblioActuales.value = [];
+            }
 
             dialogFormVisibleBiblio.value = true;
         }
@@ -260,6 +272,8 @@
     };
 
     const cerrarRelBiblio = async (datos) =>{
+        let biblioSelecc;
+
         const loading = ElLoading.service({
             lock: true,
             text: "Loading",
@@ -268,12 +282,15 @@
         });
 
         dialogFormVisibleBiblio.value = false;
+
+        biblioSelecc = relacionAct.value.map(item => item.TipoRelacion.relCompleta);
+        console.log("Que tiene relacionAct: ", biblioSelecc);
         if(datos.length > 0){
             try
             {
-                const response = await axios.post('/alta-RelacionesBiblio', { data: {relCompleta: relacionAct.value, 
-                                                                                    biblioRel: datos,
-                                                                                    taxAct: props.taxonAct.id}});
+                const response = await axios.post('/alta-RelacionesBiblio', { data: {relCompleta: biblioSelecc, 
+                                                                                     biblioRel: datos,
+                                                                                     taxAct: props.taxonAct.id}});
 
                 tablaRelaciones.value = response.data;
                 bibliografiaRel.value = [];
