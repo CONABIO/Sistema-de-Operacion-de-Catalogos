@@ -182,7 +182,7 @@ export function useValidacionesRelaciones(
         ];
 
         const gruposVert = [
-            'ANFIB', 'AVES', 'MAMIF', 'PECES', 'REPTI'
+            'ANFIB', 'AVES', 'MAMIF', 'PECES', 'REPTI',
             'PLANT', 'GIMNO', 'ART5HR', 'ONYCH', 'ACANT'
         ];
 

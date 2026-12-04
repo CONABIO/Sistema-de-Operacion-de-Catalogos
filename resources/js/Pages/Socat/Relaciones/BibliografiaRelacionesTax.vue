@@ -256,9 +256,13 @@
 
     const crear = () => {
 
-        if(taxonRelacionado.value != ""){
+        if(relacionAct.value.length > 0){
 
-            idsBiblioActuales.value = bibliografiaRel.value.map(item => item.IdBibliografia);
+            if(relacionAct.value.length === 1){
+                idsBiblioActuales.value = bibliografiaRel.value.map(item => item.IdBibliografia);
+            }else{
+                idsBiblioActuales.value = [];
+            }
 
             dialogFormVisibleBiblio.value = true;
         }
