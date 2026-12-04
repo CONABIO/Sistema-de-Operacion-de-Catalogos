@@ -385,7 +385,7 @@
                                     style="height: 100%; display: flex; flex-direction: column; border-right: 1px solid #eee;">
                                     <div
                                         style="background-color: #f2b0b0; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
-                                        <span style="color: #8A2815; font-weight: bold;">Nombres Comunes****</span>
+                                        <span style="color: #8A2815; font-weight: bold;">Nombres Comunes</span>
                                     </div>
                                     <div>
                                         <div v-show="!checkAllSin" class="header-content">
