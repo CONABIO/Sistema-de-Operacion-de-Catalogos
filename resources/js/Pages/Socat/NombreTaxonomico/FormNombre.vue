@@ -62,7 +62,8 @@
               </el-col>
           </el-row>
           <el-form-item label = "Nivel taxonómico" prop="catTax" style="max-width: 400px;">
-            <el-select v-model="nombreTax.catTax"  
+            <el-select ref="selectNivelTax"
+                       v-model="nombreTax.catTax"  
                        placeholder = "Nivel taxonómico" 
                        popper-class="select-verde-dropdown"
                        :disabled = nivelAct
@@ -88,13 +89,14 @@
           <el-tabs type="card" v-model="tabInicial">
             <el-tab-pane label="Taxón" name="taxon">
               <el-form-item label = "Taxón" prop = "nombreTaxon">
-                <el-input type="text" 
-                                maxlength="100" 
-                                v-model="nombreTax.nombreTaxon"
-                                placeholder="Nombre taxón" 
-                                show-word-limit 
-                                @keydown="onPressSistC"
-                                :disabled="habAltEdic" />
+                <el-input ref="inputNombreTaxon"
+                          type="text" 
+                          maxlength="100" 
+                          v-model="nombreTax.nombreTaxon"
+                          placeholder="Nombre taxón" 
+                          show-word-limit 
+                          @keydown="onPressSistC"
+                          :disabled="habAltEdic"/>
               </el-form-item>
               <el-form-item label="Nombre autoridad" prop="nombreAutoridad">
                 <el-input type="textarea" 
@@ -124,7 +126,7 @@
                           show-word-limit placeholder="Sistema de clasificación"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic"
-                          v-model="nombreTax.sistClassDicc" />
+                          v-model="nombreTax.sistClassDicc"/>
               </el-form-item>
               <el-form-item label="Cita nomenclatural" prop="citaNomenclatural">
                 <el-input type="text" 
@@ -132,7 +134,7 @@
                           show-word-limit placeholder="Cita nomenclatural"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic"
-                          v-model="nombreTax.citaNomenclatural" />
+                          v-model="nombreTax.citaNomenclatural"/>
               </el-form-item>
               <el-form-item label="Anotación al taxón" prop="anotacionTaxon">
                 <el-input type="textarea" 
@@ -141,7 +143,7 @@
                           placeholder="Anotación al taxón"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic" 
-                          v-model="nombreTax.anotacionTaxon" />
+                          v-model="nombreTax.anotacionTaxon"/>
               </el-form-item>
               <el-form-item label="Otras observaciones" prop="otrasObservaciones">
                 <el-input type="text" 
@@ -150,7 +152,7 @@
                           placeholder="Otras observaciones"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic"
-                          v-model="nombreTax.otrasObservaciones" />
+                          v-model="nombreTax.otrasObservaciones"/>
               </el-form-item>
             </el-tab-pane>
 
@@ -262,7 +264,7 @@
                                     v-model="idInvasora" 
                                     @keydown="onPressSistC"
                                     :disabled="autorAct" 
-                                    :value="idInvasora" />
+                                    :value="idInvasora"/>
                         </el-row>
                       </el-col>
                       <el-col :span='6'>
@@ -271,7 +273,7 @@
                           <el-input placeholder="Comentarios SNIB" 
                                     v-model="comentariosSnib" 
                                     @keydown="onPressSistC"
-                                    :disabled="true" />
+                                    :disabled="true"/>
                         </el-row>
                       </el-col>
                       <el-col :span='2'>
@@ -299,7 +301,7 @@
                                           show-word-limit 
                                           @keydown="onPressSistC"
                                           :disabled="autorAct"
-                                          maxlength="255"  />
+                                          maxlength="255"/>
                         </el-form-item>
                       </el-col>
                     </el-row>
@@ -323,7 +325,7 @@
                                     show-word-limit 
                                     @keydown="onPressSistC"
                                     :disabled="autorAct"
-                                    maxlength="255" />
+                                    maxlength="255"/>
                         </el-row>
                       </el-col>
                       <el-col :span='8'>
@@ -334,8 +336,7 @@
                                     show-word-limit 
                                     @keydown="onPressSistC"
                                     :disabled="autorAct"
-                                    maxlength="255"
-                                    />
+                                    maxlength="255"/>
                         </el-row>
                       </el-col>
                     </el-row>
@@ -412,6 +413,9 @@
 
   const taxonActual = ref([]);
   const etiquetaTaxActual = ref("");
+
+  const selectNivelTax = ref(null);
+  const inputNombreTaxon = ref(null);
 
   const hasPermisos = (etiqueta, modulo) => {
       
@@ -989,9 +993,15 @@
     estPubN.value = false;
     listAutores.value = [];
     numEjemp.value = 0;
+
+    tabInicial.value = 'taxon';
+
+    await nextTick();
+
+    selectNivelTax.value?.focus();
   };
 
-  const editarTax = () => {
+  const editarTax = async() => {
     if (props.taxonAct.completo.categoria.IdNivel1 < 5) {
       actGrupo.value = false;
     }
@@ -1017,6 +1027,12 @@
     estNd.value = false;
     habGuardar.value = false;
     CambioEstatus();
+
+    tabInicial.value = 'taxon';
+
+    await nextTick();
+
+    inputNombreTaxon.value?.focus();
   };
 
   const CambioEstatus = () => {
@@ -1165,16 +1181,18 @@
     nombreTax.nombreAutoridad = autTaxComp.value;
   };
 
-  const onPressSistC = async (e) => {
-    let allowedKeys = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-      21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+  const onPressSistC = (e) => {
+    const blockedKeys = [
+        0, 1, 2, 3, 4, 5, 6, 7, 10,
+        11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+        21, 22, 23, 24, 25, 26, 27, 28, 29, 30
     ];
 
-    if (allowedKeys.indexOf(e.keyCode) > -1) {
-      event.preventDefault();
-      return false;
+    if (blockedKeys.includes(e.keyCode)) {
+        e.preventDefault();
+        return false;
     }
-  };
+};
 
   const resetForm = () => {
     nombreTax.nombreTaxon = '';
@@ -1225,21 +1243,60 @@
     notificacionVisible.value = false;
   };
 
+  const validarFormulario = async () => {
+
+      if (!formRef.value) return false;
+
+      const camposScat = [
+          'grpSelec',
+          'nivelRev',
+          'estado',
+          'homonimiaSnib'
+      ];
+
+      try {
+
+          await formRef.value.validate();
+
+          return true;
+
+      } catch (errores) {
+
+          const camposInvalidos = Object.keys(errores);
+
+          const primerCampo = camposInvalidos[0];
+
+          // Determinar la pestaña a la que pertenece el campo
+          if (camposScat.includes(primerCampo)) {
+              tabInicial.value = 'scat';
+          } else {
+              tabInicial.value = 'taxon';
+          }
+
+          // Esperar a que Vue actualice la pestaña
+          await nextTick();
+
+          // Desplazarse al campo que contiene el error
+          formRef.value.scrollToField(primerCampo);
+
+          // Recuperar el mensaje específico de validación
+          const mensaje = errores[primerCampo]?.[0]?.message
+              || 'Por favor, complete todos los campos requeridos.';
+
+          mostrarNotificacion(
+              "Aviso",
+              mensaje,
+              "Error",
+              5000
+          );
+
+          return false;
+      }
+  };
+
   const Guardar = async () =>{
     
-    if (!formRef.value) return;
-    
-    const esValido = await formRef.value.validate().then(() => true).catch(() => false);
-
-    if (!esValido) {
-      await mostrarNotificacion(
-        "Aviso",
-        'Por favor, complete todos los campos requeridos.',
-        "Error",
-        5000
-      );
-      return;
-    }
+    if (!await validarFormulario()) return;
 
     const estadoPub = await cambioPublico(nombreTax.estado);
     
@@ -1308,6 +1365,7 @@
     let res;
     let IdAscendente;
     let nivel;
+    let esReino;
 
     switch(accion.value){
                 case 'crear':
@@ -1330,6 +1388,12 @@
                       nivel = "nivelInferior";
                   }
 
+                  if(nombreTax.catTax === 1){
+                    esReino = true;
+                  }else{
+                    esReino = props.nuevoTax;
+                  }
+
                   params = {
                     scat:{
                       Grupo: grupoScat,
@@ -1341,8 +1405,6 @@
                       idCol: idCol.value, 
                       idCites: idCites.value, 
                     },
-
-                    
 
                     nombreTaxon:{
                       IdAscendente: IdAscendente,
@@ -1356,7 +1418,7 @@
                       listAutor: listAutorTax.value,
                     },
                     
-                    raiz:props.nuevoTax
+                    raiz:esReino
                   };
                   
                   if(props.nuevoTax){
