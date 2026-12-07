@@ -506,18 +506,18 @@ defineExpose({
             </div>
         </template>
         <div class="table-responsive ">
-            <el-table 
-                :key="tableKey" 
-                ref="tableRefInterna" 
-                style="width: 100%;" 
+            <el-table
+                :key="tableKey"
+                ref="tableRefInterna"
+                style="width: 100%;"
                 size="small"
-                :highlight-current-row="props.highlightCurrentRow" 
-                :data="paginatedDatos" 
+                :highlight-current-row="props.highlightCurrentRow"
+                :data="paginatedDatos"
                 :row-key="props.idKey"
-                :row-class-name="props.rowClassName || rowClassNameInterno" 
+                :row-class-name="props.rowClassName || rowClassNameInterno"
                 @row-click="handleRowClickInterno"
-                @expand-change="onExpandChange" 
-                :border="true" 
+                @expand-change="onExpandChange"
+                :border="true"
                 :height="props.alturaTabla"
                 @sort-change="handleSortChange"
                 @selection-change = "handleSelectionChangeInterno">
