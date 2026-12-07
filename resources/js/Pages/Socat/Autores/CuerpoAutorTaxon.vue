@@ -443,7 +443,7 @@ const mostrarNotificacionError = (titulo, mensaje, tipo = "info", duracion = 500
     notificacionTitulo.value = titulo;
     notificacionMensaje.value = mensaje;
     notificacionTipo.value = tipo;
-    notificacionDuracion.value = 5000;
+    notificacionDuracion.value = 7000;
     notificacionVisible.value = true;
 };
 
