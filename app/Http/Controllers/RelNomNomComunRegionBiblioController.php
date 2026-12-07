@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Models\RelNomNomComunRegionBiblio;
 
 class RelNomNomComunRegionBiblioController extends Controller
 {
@@ -68,6 +70,57 @@ class RelNomNomComunRegionBiblioController extends Controller
         ], 500);
     }
 }
+
+public function asociarBiblioNomComunRegionBloque(Request $request) {
+
+    $data = $request->all();
+
+    $idsBiblio = $data['idsBiblio'];
+
+    try{
+        DB::beginTransaction();
+
+        $nomComun = $data['idsNomComun'];
+
+        foreach($nomComun as $nom => $nomCom){
+            foreach($idsBiblio as $clave =>$biblio){
+                $existe = RelNomNomComunRegionBiblio::where('IdNomComun', $nomCom['IdNomComun'])
+                                                    ->where('IdNombre', $data['idTaxon'])
+                                                    ->where('IdRegion', $nomCom['IdRegion'])
+                                                    ->where('IdBibliografia', $biblio['id']) 
+                                                    ->first();
+                if(!$existe){
+
+                    $rel = RelNomNomComunRegionBiblio::create([
+                        'IdNomComun' => $nomCom['IdNomComun'],
+                        'IdNombre' => $data['idTaxon'],
+                        'IdRegion' => $nomCom['IdRegion'],
+                        'IdBibliografia' => $biblio['id'],
+                        'Observaciones' => $biblio['observacionRel']
+                    ]);
+                }else{
+                    Log::info("Existe el registro");
+
+                    $obsNueva = trim($biblio['observacionRel'] ?? '');
+                    $obsAct = trim($existe->Observaciones ?? '');
+
+                    if($obsNueva !== ''){
+                        $existe -> Observaciones = $obsAct === ''
+                            ? $obsNueva
+                            : $obsAct . '; ' . $obsNueva;
+
+                        $existe->save();
+                    }
+                }
+            }
+        }
+        return response()->json(['message' => 'Guardado con éxito']);
+    }catch(\Exception $e){
+        DB::rollBack();
+        throw $e;
+    }
+}
+
 
 public function eliminarBiblioNomComunRegion(Request $request)
 {

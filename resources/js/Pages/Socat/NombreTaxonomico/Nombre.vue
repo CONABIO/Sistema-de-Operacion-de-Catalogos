@@ -335,6 +335,8 @@
 
   //Funcion para recibir los nuevos taxones
   const recibeTaxNuevo = async(res, nivel) =>{
+    console.log("Este es el valor de res: ", res)
+    console.log("Este es el valor de nivel: ", nivel);
     let nodoSeleccionado;
 
     if(nivel === "nivelInferior"){
@@ -342,9 +344,12 @@
       nodoSeleccionado = buscarNodo(data.value, taxonAct.value.id);
 
     }else{
-
-      nodoSeleccionado = buscarNodo(data.value, taxonAct.value.completo.IdNombreAscendente);
-
+      let categ = [];
+      categ.push(catego.value)
+      handleChange(categ);
+      return;
+      /* nodoSeleccionado = buscarNodo(data.value, taxonAct.value.completo.IdNombreAscendente);
+     handleChange(categ);*/
     }
 
     if(nodoSeleccionado)
@@ -507,7 +512,7 @@
         if (
           response.data[3].length === 1 &&
           (
-            response.data[0].data.length === 0 &&
+            response.data?.[0]?.data?.length === 0 &&
             (
               response.data[3][0].IdAscendente === 0 ||
               response.data[3][0].IdAscendente === null
@@ -571,6 +576,7 @@
   }
 
   const handleChange = async (value) => {
+    console.log("cuanto vale :", value); 
 
     const loading = ElLoading.service({
           lock: true,

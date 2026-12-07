@@ -20,6 +20,7 @@ const form = ref({
     IdBibliografia: null,
     Autor: '', Anio: '', TituloSubPublicacion: '', TituloPublicacion: '',
     EditoresCompiladores: '', EditorialPaisPagina: '', NumeroVolumenAnio: '', ISBNISSN: '',
+    Observaciones: ''
 });
 
 const mapaIndices = {
@@ -47,6 +48,11 @@ const rules = {
     ],
     TituloPublicacion: [
         { required: true, message: 'El título es obligatorio', trigger: 'blur' },
+        { whitespace: true, message: 'No puede contener solo espacios en blanco', trigger: 'blur' },
+        { max: 255, message: 'Máximo 255 caracteres', trigger: ['blur', 'change'] },
+        { pattern: /^(?!.*  ).+$/, message: "No se permite ingresar más de un espacio seguido.", trigger: ["blur", "change"] },
+    ],
+    Observaciones: [
         { whitespace: true, message: 'No puede contener solo espacios en blanco', trigger: 'blur' },
         { max: 255, message: 'Máximo 255 caracteres', trigger: ['blur', 'change'] },
         { pattern: /^(?!.*  ).+$/, message: "No se permite ingresar más de un espacio seguido.", trigger: ["blur", "change"] },
@@ -282,11 +288,18 @@ const cerrarDialogo = () => emit('cerrar');
                     </el-col>
 
                 </el-row>
-                <el-col :span="25">
-                    <el-form-item label="Referencia completa">
-                        <el-input type="textarea" v-model="referenciaCompleta" :rows="5" readonly disabled></el-input>
-                    </el-form-item>
-                </el-col>
+                <el-row :gutter="10">
+                    <el-col :span="12">
+                        <el-form-item label="Observaciones">
+                            <el-input type="textarea" v-model="form.Observaciones" :rows="5" ></el-input>
+                        </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                        <el-form-item label="Referencia completa">
+                            <el-input type="textarea" v-model="referenciaCompleta" :rows="5" readonly disabled></el-input>
+                        </el-form-item>
+                    </el-col>
+                </el-row>
             </el-form>
         </div>
     </div>

@@ -177,11 +177,13 @@ export function useValidacionesRelaciones(
         const gruposPara = [
             'ARACH', 'COLEO', 'DIPTE', 'HYMEN', 'INSEC',
             'NEMAT', 'ACANT', 'ANNEL', 'CESTO', 'CRUST',
-            'MONOG', 'PROT', 'MYXOZ', 'TREMA'
+            'MONOG', 'PROT', 'MYXOZ', 'TREMA', 'FUNGI', 
+            'MYXOM', 'PLANT'
         ];
 
         const gruposVert = [
-            'ANFIB', 'AVES', 'MAMIF', 'PECES', 'REPTI'
+            'ANFIB', 'AVES', 'MAMIF', 'PECES', 'REPTI',
+            'PLANT', 'GIMNO', 'ART5HR', 'ONYCH', 'ACANT'
         ];
 
         const estatusPermitidos = ['Válido', 'Aceptado'];
@@ -210,7 +212,7 @@ export function useValidacionesRelaciones(
         if (!relacionValida) {
 
             return mostrarError(
-                'El vertebrado o parásito que seleccionó no pertenece a un grupo válido. Vertebrados válidos (ANFIB, AVES, MAMIF, PECES, REPTI). Parásitos válidos (ARACH, COLEO, DIPTE, HYMEN, INSEC, NEMAT, ACANT, ANNEL, CESTO, CRUST, MONOG, PROT, MYXOZ, TREMA).'
+                'El vertebrado o parásito que seleccionó no pertenece a un grupo válido. Vertebrados válidos (ANFIB, AVES, MAMIF, PECES, REPTI, PLANT, GIMNO, ART5HR, ONYCH, ACANT). Parásitos válidos (ARACH, COLEO, DIPTE, HYMEN, INSEC, NEMAT, ACANT, ANNEL, CESTO, CRUST, MONOG, PROT, MYXOZ, TREMA, FUNGI, MYXOM, PLANT).'
             );
         }
 
