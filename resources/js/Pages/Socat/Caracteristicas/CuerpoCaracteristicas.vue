@@ -296,6 +296,7 @@ const guardarDesdeModal = async () => {
     const isValid = await formModalRef.value.validate();
     if (!isValid) return;
     const proceedWithSave = () => {
+
         const nuevaDesc = formModal.value.Descripcion.trim().replace(/\s+/g, ' ');
         if (nuevaDesc.length === 0) return;
         const nuevaDescLower = nuevaDesc.toLowerCase();
@@ -406,7 +407,7 @@ const guardarDesdeModal = async () => {
                 ]),
                 h("div", { class: "footer-buttons" }, [
                     h(BotonCancelar, { onClick: () => ElMessageBox.close() }),
-                    h(BotonAceptar, { texto: "Sí, Guardar", onClick: proceedWithSave }),
+                    h(BotonAceptar, { texto: "Sí, Guardar", onClick: () => { ElMessageBox.close(); proceedWithSave();} }),
                 ]),
             ]),
         }).catch(() => { });
