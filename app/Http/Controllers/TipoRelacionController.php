@@ -320,7 +320,7 @@ class TipoRelacionController extends Controller
             ->exists();
 
         if ($enUso) {
-            return Redirect::back()->withErrors(['message' => 'No se puede eliminar el tipo de relación está asignado a relaciones entre nombres taxonómicos.']);
+            return Redirect::back()->withErrors(['message' => 'No se puede eliminar el tipo de relación, ya que está asignado a relaciones entre nombres taxonómicos.']);
         }
 
         try {
@@ -329,7 +329,7 @@ class TipoRelacionController extends Controller
         } catch (QueryException $e) {
             $errorCode = $e->errorInfo[1];
             if ($errorCode == 1451) {
-                return Redirect::back()->withErrors(['message' => 'No se puede eliminar este tipo de relación está en uso en otra parte del sistema.']);
+                return Redirect::back()->withErrors(['message' => 'No se puede eliminar este tipo de relación, ya que está en uso en otra parte del sistema.']);
             }
 
             return Redirect::back()->withErrors(['message' => 'Error de base de datos al intentar eliminar el registro.']);
@@ -341,7 +341,7 @@ class TipoRelacionController extends Controller
     {
         if ($tipoRelacion->IdTipoRelacion <= 8) {
             return Redirect::back()->withErrors([
-                'message' => 'No es posible modificar el ícono porque el tipo de relación taxonómica es parte de la información del sistema..'
+                'message' => 'No es posible modificar el ícono porque el tipo de relación taxonómica es parte de la información del sistema.'
             ]);
         }
 

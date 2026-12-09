@@ -26,6 +26,104 @@ const moduloSocat = ref('MnuCatReg');
 const tipoBusqueda = ref('inicia');
 
 const nodoDuplicadoParaSeleccionar = ref(null);
+const nodoPendienteParaSeleccionar = ref(null);
+
+const buscarCoincidenciasPorNombreYTipo = (nodes, nombreUpper, idTipoRegion, resultados = []) => {
+    for (const node of nodes) {
+        if (
+            (node.NombreRegion || "").trim().toUpperCase() === nombreUpper &&
+            Number(node.IdTipoRegion) === Number(idTipoRegion)
+        ) {
+            resultados.push(node);
+        }
+        if (node.children && node.children.length > 0) {
+            buscarCoincidenciasPorNombreYTipo(node.children, nombreUpper, idTipoRegion, resultados);
+        }
+    }
+    return resultados;
+};
+
+const seleccionarNodoPendiente = async () => {
+    const pendiente = nodoPendienteParaSeleccionar.value;
+    if (!pendiente) return;
+    nodoPendienteParaSeleccionar.value = null;
+
+    let nodoEncontrado = null;
+
+    if (pendiente.id) {
+        nodoEncontrado = findNodeById(localTreeData.value, pendiente.id);
+    }
+
+    if (!nodoEncontrado) {
+        let listaHermanos = [];
+        if (!pendiente.idPadreReal || pendiente.idPadreReal === 0) {
+            listaHermanos = localTreeData.value;
+        } else {
+            const nodoPadre = findNodeById(localTreeData.value, pendiente.idPadreReal);
+            listaHermanos = nodoPadre?.children || [];
+        }
+
+        nodoEncontrado = listaHermanos.find(n =>
+            (n.NombreRegion || "").trim().toUpperCase() === pendiente.nombre &&
+            Number(n.IdTipoRegion) === Number(pendiente.idTipoRegion)
+        );
+    }
+
+    if (!nodoEncontrado) {
+        const coincidencias = buscarCoincidenciasPorNombreYTipo(
+            localTreeData.value,
+            pendiente.nombre,
+            pendiente.idTipoRegion
+        );
+        if (coincidencias.length > 0) {
+            coincidencias.sort((a, b) => Number(b.IdRegion) - Number(a.IdRegion));
+            nodoEncontrado = coincidencias[0];
+        }
+    }
+
+    if (!nodoEncontrado) return;
+
+    if (selectedTipoRegionNode.value?.IdTipoRegion !== nodoEncontrado.IdTipoRegion) {
+        const nodoTipo = findNodeInTipoRegionTree(tiposRegionTreeData.value, nodoEncontrado.IdTipoRegion);
+        if (nodoTipo) {
+            selectedTipoRegionNode.value = nodoTipo;
+            activePathIds.value = findPathInTree(tiposRegionTreeData.value, nodoTipo.IdTipoRegion) || [];
+        }
+    }
+
+    filterText.value = '';
+    await nextTick();
+
+    setTimeout(() => {
+        if (selectedTipoRegionNode.value) {
+            tiposRegionTreeRef.value?.setCurrentKey(selectedTipoRegionNode.value.IdTipoRegion);
+        }
+
+        const tree = treeRef.value;
+        if (!tree) return;
+
+        const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
+        if (nodeInTree) {
+            let p = nodeInTree.parent;
+            while (p && p.level > 0) {
+                p.expanded = true;
+                p = p.parent;
+            }
+            selectedNode.value = nodeInTree.data;
+            tree.setCurrentKey(nodoEncontrado.IdRegion);
+        } else {
+            selectedNode.value = nodoEncontrado;
+            tree.setCurrentKey(nodoEncontrado.IdRegion);
+        }
+
+        setTimeout(() => {
+            const el = document.getElementById('region-node-' + nodoEncontrado.IdRegion);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 100);
+    }, 150);
+};
 
 const hasPermisos = (etiqueta, modulo) => {
     const permiso = permisos.find(item => item.NombreModulo === etiqueta);
@@ -71,6 +169,12 @@ const handleCerrarNotificacion = async () => {
                     }
                 }
             }, 300);
+        }
+    } else if (selectedNode.value) {
+        await nextTick();
+        const el = document.getElementById('region-node-' + selectedNode.value.IdRegion);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     }
 };
@@ -669,31 +773,26 @@ const handleNodeSelected = (data) => {
 
 const handleManageTiposRegion = () => { esModalTipoRegionVisible.value = true; };
 
-const cerrarModalTipoRegion = () => {
-    router.reload({
-        only: ['tiposDeRegionTreeProp', 'tiposDeRegionProp', 'treeDataProp'],
-        onSuccess: () => {
-            esModalTipoRegionVisible.value = false;
-            filterText.value = '';
-            nextTick(() => {
-                if (treeRef.value) {
-                    treeRef.value.filter('');
-                    const nodes = treeRef.value.store.nodesMap;
-                    for (let key in nodes) {
-                        nodes[key].expanded = false;
-                    }
-                }
-                expandedTipoRegionKeys.value = [];
-                if (tiposRegionTreeRef.value) {
-                    const nodesLeft = tiposRegionTreeRef.value.store.nodesMap;
-                    for (let key in nodesLeft) {
-                        nodesLeft[key].expanded = false;
-                    }
-                }
-                selectedNode.value = null;
-                if (treeRef.value) treeRef.value.setCurrentKey(null);
-            });
+const cerrarModalTipoRegion = async () => {
+    esModalTipoRegionVisible.value = false;
+    filterText.value = '';
+    await recargarDatosArbol(() => {
+        if (treeRef.value) {
+            treeRef.value.filter('');
+            const nodes = treeRef.value.store.nodesMap;
+            for (let key in nodes) {
+                nodes[key].expanded = false;
+            }
+            treeRef.value.setCurrentKey(null);
         }
+        expandedTipoRegionKeys.value = [];
+        if (tiposRegionTreeRef.value) {
+            const nodesLeft = tiposRegionTreeRef.value.store.nodesMap;
+            for (let key in nodesLeft) {
+                nodesLeft[key].expanded = false;
+            }
+        }
+        selectedNode.value = null;
     });
 };
 
@@ -777,6 +876,31 @@ const mostrarNotificacion = (titulo, mensaje, tipo) => {
     notificacionVisible.value = true;
 };
 
+const recargarDatosArbol = async (despuesDeRecargar) => {
+    if (props.modal) {
+        try {
+            const resp = await axios.get('/carga-regiones');
+            if (resp.status === 200) {
+                localTreeData.value = JSON.parse(JSON.stringify(resp.data.treeData || []));
+                tiposRegionTreeData.value = JSON.parse(JSON.stringify(resp.data.tiposDeRegionTree || []));
+                listaTiposDeRegion.value = resp.data.todosLosTiposDeRegion || [];
+                treeKey.value++;
+                await nextTick();
+                if (despuesDeRecargar) await despuesDeRecargar();
+            }
+        } catch (error) {
+            console.error("Error al recargar regiones en modal:", error);
+        }
+    } else {
+        router.reload({
+            only: ['treeDataProp'],
+            onSuccess: async () => {
+                await nextTick();
+                if (despuesDeRecargar) await despuesDeRecargar();
+            }
+        });
+    }
+};
 
 
 const guardarDesdeModal = async () => {
@@ -832,7 +956,91 @@ const guardarDesdeModal = async () => {
         return;
     }
 
-    const onSuccess = () => {
+    const nodoPendienteParaSeleccionar = ref(null);
+
+    const seleccionarNodoPendiente = async () => {
+        const pendiente = nodoPendienteParaSeleccionar.value;
+        if (!pendiente) return;
+        nodoPendienteParaSeleccionar.value = null;
+
+        let nodoEncontrado = null;
+
+        if (pendiente.id) {
+            nodoEncontrado = findNodeById(localTreeData.value, pendiente.id);
+        }
+
+        if (!nodoEncontrado) {
+            const idPadre = pendiente.idPadreReal ?? pendiente.idPadre;
+            let listaHermanos = [];
+            if (!idPadre || idPadre === 0) {
+                listaHermanos = localTreeData.value;
+            } else {
+                const nodoPadre = findNodeById(localTreeData.value, idPadre);
+                listaHermanos = nodoPadre?.children || [];
+            }
+
+            nodoEncontrado = listaHermanos.find(n =>
+                (n.NombreRegion || "").trim().toUpperCase() === pendiente.nombre &&
+                Number(n.IdTipoRegion) === Number(pendiente.idTipoRegion)
+            );
+        }
+
+        if (!nodoEncontrado) return;
+
+        if (selectedTipoRegionNode.value?.IdTipoRegion !== nodoEncontrado.IdTipoRegion) {
+            const nodoTipo = findNodeInTipoRegionTree(tiposRegionTreeData.value, nodoEncontrado.IdTipoRegion);
+            if (nodoTipo) {
+                selectedTipoRegionNode.value = nodoTipo;
+                activePathIds.value = findPathInTree(tiposRegionTreeData.value, nodoTipo.IdTipoRegion) || [];
+            }
+        }
+
+        filterText.value = '';
+        await nextTick();
+
+        setTimeout(() => {
+            if (selectedTipoRegionNode.value) {
+                tiposRegionTreeRef.value?.setCurrentKey(selectedTipoRegionNode.value.IdTipoRegion);
+            }
+
+            const tree = treeRef.value;
+            if (!tree) return;
+
+            const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
+            if (nodeInTree) {
+                let p = nodeInTree.parent;
+                while (p && p.level > 0) {
+                    p.expanded = true;
+                    p = p.parent;
+                }
+                selectedNode.value = nodeInTree.data;
+                tree.setCurrentKey(nodoEncontrado.IdRegion);
+            } else {
+                selectedNode.value = nodoEncontrado;
+                tree.setCurrentKey(nodoEncontrado.IdRegion);
+            }
+
+            setTimeout(() => {
+                const el = document.getElementById('region-node-' + nodoEncontrado.IdRegion);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 100);
+        }, 150);
+    };
+
+    const onSuccess = (page) => {
+        const nuevoId = modoActual === 'editar'
+            ? nodoEnModal.value.IdRegion
+            : (page?.props?.flash?.newNodeId || null);
+
+        nodoPendienteParaSeleccionar.value = {
+            id: nuevoId,
+            nombre: nombreNuevo,
+            idTipoRegion: tipoRegionActual,
+            idPadre: idPadreFinal
+        };
+
         cerrarModalOperacion();
         const titulo = modoActual === 'editar' ? "Modificación" : "Ingreso";
         const mensaje = modoActual === 'editar'
@@ -840,8 +1048,10 @@ const guardarDesdeModal = async () => {
             : "La región ha sido ingresada con éxito.";
 
         mostrarNotificacion(titulo, mensaje, "success");
-        router.reload({ only: ['treeDataProp'] });
+
+        recargarDatosArbol(seleccionarNodoPendiente);
     };
+
 
     const onError = (errors) => {
         mostrarNotificacion("Error", Object.values(errors).flat().join("\n"), "error");
@@ -907,28 +1117,23 @@ const proceedWithDeletion = (nodeId, nombre) => {
         preserveScroll: true,
         onSuccess: () => {
             mostrarNotificacion("Eliminación", `La región ha sido eliminada correctamente.`, "success");
-            router.reload({
-                only: ['treeDataProp'],
-                onSuccess: () => {
-                    nextTick(() => {
-                        if (idPadre) {
-                            const nodoPadre = findNodeById(localTreeData.value, idPadre);
-                            if (nodoPadre) {
-                                selectedNode.value = nodoPadre;
-                                treeRef.value?.setCurrentKey(idPadre);
-                                const el = document.getElementById('region-node-' + idPadre);
-                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                        } else if (filteredRegionsTree.value && filteredRegionsTree.value.length > 0) {
-                                const primerNodo = filteredRegionsTree.value[0];
-                                selectedNode.value = primerNodo;
-                                treeRef.value?.setCurrentKey(primerNodo.IdRegion);
-                                const el = document.getElementById('region-node-' + primerNodo.IdRegion);
-                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            } else {
-                                selectedNode.value = null;
-                            }
-                    });
+            recargarDatosArbol(() => {
+                if (idPadre) {
+                    const nodoPadre = findNodeById(localTreeData.value, idPadre);
+                    if (nodoPadre) {
+                        selectedNode.value = nodoPadre;
+                        treeRef.value?.setCurrentKey(idPadre);
+                        const el = document.getElementById('region-node-' + idPadre);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else if (filteredRegionsTree.value && filteredRegionsTree.value.length > 0) {
+                    const primerNodo = filteredRegionsTree.value[0];
+                    selectedNode.value = primerNodo;
+                    treeRef.value?.setCurrentKey(primerNodo.IdRegion);
+                    const el = document.getElementById('region-node-' + primerNodo.IdRegion);
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    selectedNode.value = null;
                 }
             });
         },
