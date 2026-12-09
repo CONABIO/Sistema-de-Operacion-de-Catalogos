@@ -22,7 +22,6 @@ use App\Http\Requests\RequestActualizaNombreRel;
 use App\Http\Requests\RequestActualizaRelacionBiblio;
 use App\Http\Requests\RequestEliminaRelacionBiblio;
 use App\Http\Requests\RequestActualizaBasSin;
-use App\Http\Requests\RequestAltaRelacionBiblio;
 use Exception;
 
 
@@ -416,32 +415,56 @@ class RelNombresController extends Controller
         }      
     }
 
-    public function altaRelacionesBiblio(RequestAltaRelacionBiblio $request){
-        
+    public function altaRelacionesBiblio(Request $request){
+
         $data = $request->all();
+        Log::info("Esto es lo que manda en el request");
+        Log::info($data);
 
-        $idNombre = $data['data']['relCompleta']['relIdNombre'];
-        $idNombreRel = $data['data']['relCompleta']['relIdNombreRel'];
-        $idTipoRel = $data['data']['relCompleta']['tipoRel'];
-        $idsBiblio = $data['data']['biblioRel'];
-        $taxAct = $data['data']['taxAct'];
-
+        $idsBiblio = $data['data']['biblioRel'];        
+        
         try{
             DB::beginTransaction();
 
-            foreach($idsBiblio as $clave => $valor){
+            $relaciones = $data['data']['relCompleta'];
 
-                $rel = RelacionBibliografia::create([
-                    'IdNombre' => $idNombre,
-                    'IdNombreRel' => $idNombreRel,
-                    'IdTipoRelacion' => $idTipoRel,
-                    'IdBibliografia' => $valor
-                ]);
+            foreach($relaciones as $val => $relacion){
+                
+                foreach($idsBiblio as $clave => $valor){
+                    
+
+                    $existe = RelacionBibliografia::where('IdNombre', $relacion['relIdNombre'])
+                                                  ->where('IdNombreRel', $relacion['relIdNombreRel'])
+                                                  ->where('IdTipoRelacion', $relacion['tipoRel'])
+                                                  ->where('IdBibliografia', $valor['id'])
+                                                  ->exists();
+
+                    if(!$existe){
+                        $rel = RelacionBibliografia::create([
+                            'IdNombre' => $relacion['relIdNombre'],
+                            'IdNombreRel' => $relacion['relIdNombreRel'],
+                            'IdTipoRelacion' => $relacion['tipoRel'],
+                            'IdBibliografia' => $valor['id'],
+                            'Observaciones' => $valor['observacionRel']
+                        ]);
+                    }else{
+                            $obsNueva = trim($valor['observacionRel'] ?? '');
+                            $obsAct = trim($existe->Observaciones ?? '');
+
+                            if($obsNueva !== ''){
+                                $existe -> Observaciones = $obsAct === ''
+                                    ? $obsNueva
+                                    : $obsAct . '; ' . $obsNueva;
+
+                                $existe->save();
+                        }               
+                    }
+                }
             }
-           
+
             DB::commit();
 
-            $relaciones = Nombre::cargaRelaciones($taxAct)
+            $relaciones = Nombre::cargaRelaciones($data['data']['taxAct'])
                             ->get();  
 
             $relaciones = $relaciones->map(function ($relacion){

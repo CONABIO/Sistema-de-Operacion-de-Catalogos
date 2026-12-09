@@ -3,11 +3,11 @@
         <div style="height: 830px; padding: 10px; background-color: #fff; display: flex; flex-direction: column;">
 
             <el-header class="header">
-                <div class="header-content">
+                <div class="dialog-header-custom">
                     <h1 class="titulo">Asociación de característica - bibliografía</h1>
                 </div>
             </el-header>
-            </br>
+            <br/>
             <el-row :gutter="21">
                 <el-col :span="18">
                     <span style="font-size: 18px; color: #8A2815; font-weight: bold;">
@@ -20,6 +20,7 @@
                     </div>
                 </el-col>
             </el-row>
+            <br/>
             <div style="flex: 1; min-height: 0;">
                 <el-splitter style="height: 100%; border: 1px solid #ddd; border-radius: 8px;">
                     <el-splitter-panel :min="30" :size="'35%'">
@@ -31,14 +32,31 @@
                                     </span>                                                                          
                                 </div>  
                             </template>
-                            <div class="demo-tree panel-nombre">
+                            <div>
+                                <div v-show="!checkAllSin" class="header-content">
+                                    <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
+                                                @change="marcarTodos(treeCaractRef, datosTree, 'treeKey', true)">
+                                        Marcar todos
+                                    </el-checkbox>
+                                </div>
+                                <div v-show="checkAllSin" class="header-content">
+                                    <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
+                                                @change="marcarTodos(treeCaractRef, datosTree, 'treeKey', false)">
+                                        Desmarcar todos
+                                    </el-checkbox>                                                        
+                                </div>
+                            </div>
+                            <div class="demo-tree panel-nombre">                                
                                 <el-tree :data = "datosTree"
-                                          ref="treeCaractRef"
-                                          node-key ="treeKey"
                                          :props="{ label: 'label', children: 'children' }"
-                                          @node-click="onCurrentChange"                                                                                                
-                                          :highlight-current="true"
-                                          class="custom-element-tree">
+                                         ref="treeCaractRef"
+                                         node-key ="treeKey"
+                                         :highlight-current="true"
+                                         show-checkbox
+                                         @node-click="onCurrentChange"                                                                                                
+                                         class="custom-element-tree"
+                                         default-expand-all
+                                         check-strictly>
                                     <template #default="{ data }">
                                         <div class="tree-node-wrapper">
                                             <Logo class="tree-node-logo" :rutaCategoria="data.biblio" />
@@ -123,7 +141,9 @@
 
         <DialogForm v-model="dialogFormVisibleBiblio" :botCerrar="true" :pressEsc="false" :width="'85%'">
             <CuerpoBibliografia :isModal="true" :traspaso="true" :biblioAct="idsBibliografiasActuales"
-                @cerrarBiblio="cerrarBiblio" @asociar="vincularInmediato" />
+                @cerrarBiblio="cerrarBiblio" />
+            <!--CuerpoBibliografia :isModal="true" :traspaso="true" :biblioAct="idsBibliografiasActuales"
+                @cerrarBiblio="cerrarBiblio" @asociar="vincularInmediato" /-->
         </DialogForm>
     </div>
 </template>
@@ -141,6 +161,10 @@
 
     const CaracteristicasTaxon = ref([]);
     const tablaTipoDist = ref([]);
+
+    const treeCaractRef = ref([]);
+    const checkAllSin = ref(false);
+    const isIndeterminate = ref(false);
 
     const compTitulo = ref("Bibliografias");
 
@@ -183,6 +207,50 @@
             align: 'left', tipo: 'texto', filtrable: true
         }
     ]);
+
+    // Función general para marcar y desmarcar árboles
+    const marcarTodos = (treeRef, listaNodos, campoKey, marcar, soloNombre = false) => {
+
+        const tree = treeRef?.value ?? treeRef;
+
+        if (!tree || typeof tree.setCheckedKeys !== 'function') {
+            console.warn("El árbol no está disponible o no es una instancia de el-tree");
+            return;
+        }
+
+        const ids = [];
+
+        const recorrer = (nodos) => {
+            if (!Array.isArray(nodos)) return;
+
+            nodos.forEach(nodo => {
+
+                if (
+                    nodo[campoKey] !== undefined &&
+                    nodo[campoKey] !== null &&
+                    (!soloNombre || nodo.origen === 'nombre')
+                ) {
+                    ids.push(nodo[campoKey]);
+                }
+
+                // Estructura de regiones y nombres comunes
+                if (Array.isArray(nodo.Regiones)) {
+                    recorrer(nodo.Regiones);
+                }
+
+                // Estructura normalizada de características
+                if (Array.isArray(nodo.children)) {
+                    recorrer(nodo.children);
+                }
+            });
+        };
+
+        if (marcar) {
+            recorrer(listaNodos);
+        }
+
+        tree.setCheckedKeys(ids, false);
+    };
 
     const props = defineProps({
         taxonActual: { type: Object, required: true, default: () => ({}) },
@@ -242,6 +310,37 @@
     }
 
     const cerrarBiblio = async (idsSeleccionados) => {
+        let seleccion;
+
+        seleccion = treeCaractRef.value?.getCheckedNodes() ?? [];
+
+        if (seleccion.length === 0 ) {
+               alert("Faltan datos para realizar la asociación (Caracteristicas con bibliografia).");
+                return;
+        }
+
+        try{
+            console.log("Estos son los nodos seleccionados: ", seleccion);
+            console.log("Estas son las bibliografias pasadas: ", idsSeleccionados);
+              
+            console.log("aqui voy a entrar a esta ruta asociar-biblio-caract-bloque");
+            const resp = await axios.post('/asociar-biblio-caract-bloque', {
+                idsCaract: seleccion,
+                idsBiblio: idsSeleccionados,
+                idTaxon: props.taxonActual.id
+            });
+
+            console.log("Esta es la respuesta: ", resp);
+
+        }catch(error){
+            
+            console.error("ERROR AL VINCULAR caracteristicas :", error.response?.data);
+
+            console.log("Código HTTP:", error.response?.status);
+            console.log("Respuesta Laravel:", error.response?.data);
+            console.log("URL solicitada:", error.config?.url);
+        }
+        
         cargaCaractAsocTaxon();
         if(tipoSelect.value === 'caracteristica'){
             cargaBiblioCaract(caractActual.value.id);
@@ -251,7 +350,7 @@
         dialogFormVisibleBiblio.value = false;
     };
 
-    const vincularInmediato = async (idBiblio) => {
+    /*const vincularInmediato = async (idBiblio) => {
         let resp;
 
         if (tipoSelect.value === 'caracteristica') {
@@ -275,7 +374,7 @@
                     }
             });
         }
-    };
+    };*/
 
     const onCurrentChange = (data, nodo) =>{
         citaBiblio.value= "";
@@ -534,6 +633,24 @@
 </script>
 
 <style scope>
+
+    .titulo {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #333;
+        margin: 0;
+        
+    }
+
+    .dialog-header-custom {
+        background-color: #d9e1eb;
+        padding: 20px 24px;
+        border-bottom: 1px solid #e4e7ed;
+        text-align: left;
+        border-radius: 10px;
+        margin-bottom: 10px;
+    }
+
     .header-container {
         display: flex;
         justify-content: space-between;

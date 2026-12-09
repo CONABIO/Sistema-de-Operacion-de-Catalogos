@@ -5,7 +5,7 @@
         <el-container style="height: 98vh;">
           <el-header style="background: #f5f5f5; padding: 10px; flex-shrink: 0; display: flex; justify-content: space-between; ">
             <el-row :gutter="10" align="middle">
-              <h2 class="titulo">Citas bibliograficas asociadas</h2>
+              <h2 class="titulo">Citas bibliograficas asociadas123</h2>
             </el-row>
           </el-header>
             <el-main style="padding: 15px; background: #fff; overflow: hidden;">

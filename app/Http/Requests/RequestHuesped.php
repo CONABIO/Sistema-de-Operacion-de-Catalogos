@@ -104,8 +104,9 @@ class RequestHuesped
                 )
             ){
                      $validator->errors()->add('validos', "El vertebrado o parásito no pertenece a un grupo válido. 
-                                                            Vertebrados: ANFIB, AVES, MAMIF, PECES, REPTI. 
-                                                            Parásitos: ARACH, COLEO, DIPTE, HYMEN, INSEC, NEMAT, ACANT, ANNEL, CESTO, CRUST, MONOG, PROT, MYXOZ, TREMA.");
+                                                            Vertebrados: ANFIB, AVES, MAMIF, PECES, REPTI, PLANT, GIMNO, ART5HR, ONYCH, ACANT. 
+                                                            Parásitos: ARACH, COLEO, DIPTE, HYMEN, INSEC, NEMAT, ACANT, ANNEL, CESTO, CRUST, 
+                                                                        MONOG, PROT, MYXOZ, TREMA, FUNGI, MYXOM, PLANT.");
             }
         });
     }

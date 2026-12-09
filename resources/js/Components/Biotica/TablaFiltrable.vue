@@ -50,6 +50,7 @@ const props = defineProps({
     permitirSinSeleccion: { type: Boolean, default: false },
     tipoBusquedaExterno: { type: String, default: '' },
     mostrarSwitchLocal: { type: Boolean, default: true },
+    mostrarSeleccionable: { type: Boolean, default: false },
     moduloSocat: { type: String, default: '' },
     alturaTabla: {
         type: Number,
@@ -231,7 +232,8 @@ const emit = defineEmits([
     'guardar',
     'lista-Actual',
     'abrirNomComun',
-    'abrirTipoDist'
+    'abrirTipoDist',
+    'selection-change', // NUEVO
 ]);
 
 
@@ -438,6 +440,9 @@ const onRecuperaMarcado = () => emit('traspasaBiblio');
 const abrirNomCom = () => emit('abrirNomComun')
 const abrirTipoDist = () => emit('abrirTipoDist')
 
+const handleSelectionChangeInterno = (selection) => {
+    emit('selection-change', selection);
+};
 
 const cerrarModal = () => {
     emit('cerrar');
@@ -501,13 +506,23 @@ defineExpose({
             </div>
         </template>
         <div class="table-responsive ">
-            <el-table :key="tableKey" ref="tableRefInterna" style="width: 100%;" size="small"
-                :highlight-current-row="props.highlightCurrentRow" :data="paginatedDatos" :row-key="props.idKey"
-                :row-class-name="props.rowClassName || rowClassNameInterno" @row-click="handleRowClickInterno"
-                @expand-change="onExpandChange" :border="true" :height="props.alturaTabla"
-                @sort-change="handleSortChange">
+            <el-table
+                :key="tableKey"
+                ref="tableRefInterna"
+                style="width: 100%;"
+                size="small"
+                :highlight-current-row="props.highlightCurrentRow"
+                :data="paginatedDatos"
+                :row-key="props.idKey"
+                :row-class-name="props.rowClassName || rowClassNameInterno"
+                @row-click="handleRowClickInterno"
+                @expand-change="onExpandChange"
+                :border="true"
+                :height="props.alturaTabla"
+                @sort-change="handleSortChange"
+                @selection-change = "handleSelectionChangeInterno">
                 <slot name="expand-column"></slot>
-
+                <el-table-column v-if = "props.mostrarSeleccionable" type="selection" width="100" />
                 <el-table-column v-for="col in props.columnas" :key="col.prop" :prop="col.prop"
                     :min-width="col.minWidth || '150'" :sortable="col.sortable ? 'custom' : false"
                     :align="col.align || 'left'">
@@ -599,6 +614,56 @@ defineExpose({
 
 
 <style scoped>
+
+/* Dar suficiente altura a todos los encabezados */
+:deep(.el-table th.el-table__cell) {
+    height: 65px !important;
+    padding: 8px 10px !important;
+    vertical-align: middle !important;
+}
+
+/* Permitir que se vea todo el contenido */
+:deep(th.el-table-column--selection .cell) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: auto !important;
+    min-height: 42px;
+    overflow: visible !important;
+    line-height: normal !important;
+}
+
+/* Checkbox completo */
+:deep(th.el-table-column--selection .el-checkbox) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 !important;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+/* Texto completo debajo del checkbox */
+:deep(th.el-table-column--selection .cell::after) {
+    content: "Marcar todo";
+    display: block;
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: #606266;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Cambiar texto cuando todos estén marcados */
+:deep(th.el-table-column--selection:has(.el-checkbox.is-checked) .cell::after) {
+    content: "Desmarcar todo";
+}
+
+/* ------------------------------------------------------------------------ */
+
 .box-card-inner-table {
     border: 1px solid #e4e7ed !important;
     box-shadow: none !important;
@@ -662,7 +727,7 @@ defineExpose({
     color: #606266 !important;
     font-weight: 500 !important;
     text-align: center !important;
-    padding: 4px 10px !important;
+    padding: 10px 10px !important;
     font-size: 14px !important;
     border-bottom: 1px solid #ebeef5 !important;
 }

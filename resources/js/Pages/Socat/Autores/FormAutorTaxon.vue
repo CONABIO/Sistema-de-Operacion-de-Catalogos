@@ -206,4 +206,18 @@ const cerrarDialogo = () => {
     justify-content: flex-end;
     margin-bottom: 15px;
 }
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
 </style>

@@ -394,38 +394,70 @@
                                         style="background-color: #f2b0b0; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
                                         <span style="color: #8A2815; font-weight: bold;">Nombres Comunes</span>
                                     </div>
-                                    <div style="flex: 1; padding: 10px; overflow: auto;">
-                                        <TablaFiltrable :columnas="columnasDefinidasModal" ref="refTablaNomComunModal"
-                                            :datos="tablaNomComunAsociados" :permitirSinSeleccion="true"
-                                            :totalItems="totalRegNomComun" :alturaTabla="500"
-                                            :highlight-current-row="true" row-key="IdNomComun" :mostrarBiblio="false"
-                                            :mostrarNuevo="false" :mostrarBorrar="false" :mostrarSalir="false"
-                                            :mostrarEditar="false" @row-click="clickNomCom" />
+                                    <div>
+                                        <div v-show="!checkAllSin" class="header-content">
+                                            <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
+                                                        @change="marcarTodos(arbolNomComSin, tablaNomComunAsociados, 'id', true)">
+                                                Marcar todos
+                                            </el-checkbox> 
+                                        </div>
+                                        <div v-show="checkAllSin" class="header-content">
+                                            <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
+                                                        @change="marcarTodos(arbolNomComSin, tablaNomComunAsociados, 'id', false)">
+                                                Desmarcar todos
+                                            </el-checkbox>                                                        
+                                        </div>
+                                    </div>
+                                    <div class="arbol-wrapper">
+                                        <el-tree 
+                                            class="arbol-regiones-sin"
+                                            :data="tablaNomComunAsociados"
+                                            :props="{ 
+                                                children: 'Regiones',
+                                                disabled: (data) => !!data.NombreComun                                                                       
+                                            }"
+                                            ref="arbolNomComSin"
+                                            node-key="id"
+                                            :highlight-current="true" 
+                                            show-checkbox
+                                            default-expand-all
+                                            check-strictly
+                                        >
+                                            <template #default="{ node, data }">
+                                                <span class="custom-tree-node"
+                                                      :class="{
+                                                            'ocultar-check': !!data.NombreComun
+                                                      }">
+                                                    <template v-if="data.NombreComun">
+                                                        <span
+                                                            style="font-weight: bold; font-size: 13px; color: #333;">
+                                                            {{ data.NombreComun }}
+                                                            <span v-if="data.Lengua"
+                                                                style="font-weight: normal; color: #606266; font-size: 12px; margin-left: 5px;">
+                                                                ({{ data.Lengua }})
+                                                            </span>
+                                                        </span>
+                                                    </template>
+
+                                                    <template v-else>
+                                                        <span class="contenido-region"
+                                                                @click.stop= "clickRegNomCom(data)">
+                                                            <Logo :rutaCategoria="data.Biblio?.url"
+                                                                style="width: 18px; height: 18px; flex-shrink: 0;" />
+                                                            <span style="font-size: 12px; color: #606266;">
+                                                                {{ data.Region }}
+                                                            </span>
+                                                        </span>
+                                                    </template>
+                                                </span>
+                                            </template>
+                                        </el-tree>
                                     </div>
                                 </div>
                             </el-splitter-panel>
 
                             <el-splitter-panel>
                                 <el-splitter>
-                                    <el-splitter-panel :min="20" :size="'33%'">
-                                        <div class="table-wrapper"
-                                            style="height: 100%; display: flex; flex-direction: column; border-right: 1px solid #eee;">
-                                            <div
-                                                style="background-color: #bae1f2; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
-                                                <span style="color: #4b7a94; font-weight: bold;">Regiones</span>
-                                            </div>
-                                            <div style="flex: 1; padding: 10px; overflow: auto;">
-                                                <TablaFiltrable :columnas="columnasDefinidasRegNomCom"
-                                                    ref="refTablaRegionesModal" :datos="tablaNomComunReg"
-                                                    :totalItems="totalRegionNomComun" :permitirSinSeleccion="true"
-                                                    :alturaTabla="500" :highlight-current-row="true"
-                                                    :mostrarBiblio="false" row-key="IdRegion" :mostrarNuevo="false"
-                                                    :mostrarBorrar="false" :mostrarSalir="false" :mostrarEditar="false"
-                                                    @row-click="clickRegNomCom" />
-                                            </div>
-                                        </div>
-                                    </el-splitter-panel>
-
                                     <el-splitter-panel>
                                         <el-splitter layout="vertical">
                                             <el-splitter-panel :min="50" :size="'40%'">
@@ -674,8 +706,8 @@
                                     <div
                                         style="background-color: #bae1f2; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
                                         <span style="color: #4b7a94; font-weight: bold;">Regiones Asociadas</span>
-                                    </div>
-                                    <div style="flex: 1; padding: 10px; overflow: auto;">
+                                    </div>                                        
+                                    <div style="flex: 1; padding: 10px; overflow: auto;">                                        
                                         <TablaFiltrable ref="refTablaRegionesModalResumen"
                                             :columnas="colDefRegionNombre" :datos="regionesNombre"
                                             :totalItems="totalRegionesNom" :alturaTabla="460" :itemsPerPage=10
@@ -685,6 +717,8 @@
                                             :valoresOpcion="tiposDistribucion"
                                             :mostrarTipoDist="true"
                                             :habOpciones="habOpciones"
+                                            :mostrarSeleccionable = "true"
+                                            @selection-change="regionesSeleccionadas"
                                             @row-click="clickRegResumenTaxon" />
                                     </div>
                                 </div>
@@ -698,7 +732,7 @@
                                             <div
                                                 style="background-color: #f4f4bf; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
                                                 <span style="color: #856404; font-weight: bold;">Bibliografía</span>
-                                            </div>
+                                            </div>                                            
                                             <div style="flex: 1; padding: 10px; overflow: auto;">
                                                 <TablaFiltrable ref="refTablaBiblioRegResumen"
                                                     :columnas="colDefBiblioFinal" :datos="tablaBibliografiasRel"
@@ -748,8 +782,10 @@
             </DialogForm>
 
             <DialogForm v-model="dialogFormVisibleBiblio" :botCerrar="true" :pressEsc="false" :width="'85%'">
+                <!--CuerpoBibliografia :isModal="true" :traspaso="true" :biblioAct="idsBibliografiasActuales"
+                    @cerrarBiblio="cerrarBiblio" @asociar="vincularInmediato" /-->
                 <CuerpoBibliografia :isModal="true" :traspaso="true" :biblioAct="idsBibliografiasActuales"
-                    @cerrarBiblio="cerrarBiblio" @asociar="vincularInmediato" />
+                    @cerrarBiblio="cerrarBiblio" />
             </DialogForm>
 
             <Teleport to="body">
@@ -798,9 +834,64 @@ const observacionesGeneral = ref("");
 
 const moduloSocatNomComun = ref("RelNombreNomComun")
 
+const checkAllSin = ref(false);
+const isIndeterminate = ref(false);
+const arbolNomComSin = ref([]);
+
 let backupFilaRegion = null;
 
+// Función general para marcar y desmarcar árboles
+const marcarTodos = (treeRef, listaNodos, campoKey, marcar, soloNombre = false) => {
 
+    console.log("Esto llego a marcar todos: treeRef: ", treeRef, " listaNodos: ",  listaNodos,
+                " campoKey: ", campoKey, " marcar: ", marcar, " soloNombre: ", soloNombre);
+
+    const tree = treeRef?.value ?? treeRef;
+
+    if (!tree || typeof tree.setCheckedKeys !== 'function') {
+        console.warn("El árbol no está disponible o no es una instancia de el-tree");
+        return;
+    }
+
+    const ids = [];
+
+    const recorrer = (nodos) => {
+        if (!Array.isArray(nodos)) return;
+
+        nodos.forEach(nodo => {
+
+        if (
+            nodo[campoKey] !== undefined &&
+            nodo[campoKey] !== null &&
+            (!soloNombre || nodo.origen === 'nombre')
+        ) {
+            ids.push(nodo[campoKey]);
+        }
+
+        // Estructura de regiones y nombres comunes
+        if (Array.isArray(nodo.Regiones)) {
+            recorrer(nodo.Regiones);
+        }
+
+        // Estructura normalizada de características
+        if (Array.isArray(nodo.children)) {
+            recorrer(nodo.children);
+        }
+        });
+    };
+
+    if (marcar) {
+        recorrer(listaNodos);
+    }
+
+    tree.setCheckedKeys(ids, false);
+};
+
+const regionesSeleccionadas = (seleccionados) =>{
+
+    regionesSelecc.value = seleccionados;
+
+}
 
 const cancelarEdicionRegion = () => {
     if (!editandoFilaRegion.value) return;
@@ -1018,11 +1109,6 @@ const guardarCambiosObsReg = async () => {
             mostrarNotificacion("Modificación", "La observación fue modificada exitosamente", "success");
             editandoObsReg.value = false;
 
-            const index = tablaNomComunReg.value.findIndex(r => (r.IdRegion || r.id) === idRegionSeleccionada.value);
-            if (index !== -1) {
-                tablaNomComunReg.value[index].ObservacionesReg = observacionesRegTab.value;
-                tablaNomComunReg.value[index].Observaciones = observacionesRegTab.value;
-            }
         } catch (error) {
             mostrarNotificacion("Aviso", "No se pudo actualizar", "warning");
         }
@@ -1203,8 +1289,6 @@ const abrirResumenRegiones = () => {
     idNomComunSeleccionado.value = null;
     idRegionSeleccionada.value = null;
     idBiblioSeleccionada.value = null;
-    tablaNomComunReg.value = [];
-    totalRegionNomComun.value = 0;
     tablaBibliografiasRel.value = [];
     totalBibliografiasRel.value = 0;
     observaciones.value = "";
@@ -1212,7 +1296,7 @@ const abrirResumenRegiones = () => {
     dialogResumenRegionesVisible.value = true;
 
     setTimeout(() => {
-        const tablas = [refTablaNomComunModal, refTablaRegionesModal, refTablaBiblioModal];
+        const tablas = [refTablaBiblioModal];
         tablas.forEach(t => {
             if (t.value && typeof t.value.clearCurrentRow === 'function') {
                 t.value.clearCurrentRow();
@@ -1269,7 +1353,13 @@ const idsBibliografiasActuales = computed(() => {
 });
 
 
-const vincularInmediato = async (idBiblio) => {
+/*const vincularInmediato = async (idBiblio) => {
+    let seleccionados;
+
+    seleccionados = arbolNomComSin.value?.getCheckedNodes() ?? [];
+
+    console.log("estos son los seleccionados0001: ", seleccionados);
+
     if (tabInicial.value === 'Caracteristicas') {
         if (!idCaractSeleccionada.value) {
             alert("Seleccione primero una característica de la lista de la izquierda.");
@@ -1279,13 +1369,16 @@ const vincularInmediato = async (idBiblio) => {
     }
 
     else if (tabInicial.value === 'NomComun') {
-        if (!idNomComunSeleccionado.value || !idRegionSeleccionada.value || !props.taxonAct.id) {
+        if (seleccionados.length === 0 || !props.taxonAct.id) {
             alert("Faltan datos para realizar la asociación (Nombre común o Región).");
             return;
         }
 
         try {
-            const response = await axios.post('/asociar-biblio-nomcomun-region', {
+            console.log("Estoy entrando a la asignacion de bibliografiia desde la signacion *********************************");
+            console.log("Estos son los nombres comunes seleccionados: ", seleccionados);
+            console.log("Estas son las bibliografias pasadas: ", idBiblio);
+            const response = await axios.post('/asociar-biblio-nomcomun-region-bloque', {
                 IdNomComun: idNomComunSeleccionado.value,
                 IdRegion: idRegionSeleccionada.value,
                 IdNombre: props.taxonAct.id,
@@ -1329,10 +1422,10 @@ const vincularInmediato = async (idBiblio) => {
             mostrarNotificacion("Aviso", "No se pudo realizar la asociación.", "warning");
         }
     }
-};
+};*/
 
 
-const vincularInmediatoCaract = async (idBiblio) => {
+/*const vincularInmediatoCaract = async (idBiblio) => {
     try {
         if (idRegionCaractSeleccionada.value) {
             await axios.post('/asociar-biblio-caract-region', {
@@ -1356,7 +1449,7 @@ const vincularInmediatoCaract = async (idBiblio) => {
     } catch (error) {
         alert("Error al guardar bibliografía.");
     }
-};
+};*/
 
 
 
@@ -1364,22 +1457,28 @@ const vincularInmediatoCaract = async (idBiblio) => {
 const dialogFormVisibleBiblio = ref(false);
 
 const abrirBiblio = () => {
+    let seleccionados;
+
+    
+
+    console.log("Entre a la funcion de abrirBiblio");
+    
     if (tabInicial.value === 'NomComun') {
+        
+        seleccionados = arbolNomComSin.value?.getCheckedNodes() ?? [];
+
         if (tablaNomComunAsociados.value.length === 0) {
             mostrarNotificacion("Aviso", "Primero debe asociar nombres comunes junto sus regiones para asociar bibliografías", "warning");
             return;
         }
-        if (!idNomComunSeleccionado.value) {
+        if (!idNomComunSeleccionado.value && seleccionados.length === 0) {
             mostrarNotificacion("Aviso", "Por favor seleccione un nombre común", "warning");
-            return;
-        }
-        if (!idRegionSeleccionada.value) {
-            mostrarNotificacion("Aviso", "Por favor seleccione una región para agregar bibliografía", "warning");
             return;
         }
     }
     else if (tabInicial.value === 'Region') {
-        if (!idRegionSeleccionada.value) {
+        console.log("Entre a la validacion por region");
+        if (!regionesSelecc.value) {
             mostrarNotificacion("Aviso", "Por favor seleccione una región de la lista izquierda primero.", "warning");
             return;
         }
@@ -1388,7 +1487,69 @@ const abrirBiblio = () => {
     dialogFormVisibleBiblio.value = true;
 };
 
-const cerrarBiblio = async (idsSeleccionados) => {
+const cerrarBiblio = async(idsBiblio) => {
+
+    let seleccion;
+
+    switch(tabInicial.value){
+        case 'NomComun':
+            seleccion = arbolNomComSin.value?.getCheckedNodes() ?? [];
+            if (seleccion.length === 0 || !props.taxonAct.id) {
+               alert("Faltan datos para realizar la asociación (Nombre común o Región).");
+                return;
+            }
+
+            try{                
+                
+                const resp = await axios.post('/asociar-biblio-nomcomun-region-bloque', {
+                    idsNomComun: seleccion,
+                    idsBiblio: idsBiblio,
+                    idTaxon: props.taxonAct.id
+                });
+
+                if(resp.status === 200){
+                    await cargarBibliografiasRelacionadas();
+                }
+            }catch(error){
+                console.error("ERROR AL VINCULAR NOM COMUN:", error.response?.data);
+            }
+
+            break;
+        case 'Region':
+            if (regionesSelecc.value.length === 0 || !props.taxonAct.id) {
+               alert("Faltan datos para realizar la asociación (Región).");
+                return;
+            }
+
+            console.log("Estos son los ids de regiones: ", regionesSelecc.value);
+            console.log("Estos son los ids de bibliografia: ", idsBiblio);
+            console.log("Este es el id de taxon: ", props.taxonAct.id);
+
+            try{                
+                const resp = await axios.post('/asociar-biblio-region-taxon', {
+                    idsRegion: regionesSelecc.value,
+                    idsBiblio: idsBiblio,
+                    idTaxon: props.taxonAct.id
+                });
+
+                if(resp.status === 200){
+                    await cargarBibliografiasRelacionadas();
+                }
+            }catch(error){
+                console.error("ERROR AL VINCULAR NOM COMUN:", error.response?.data);
+            }
+
+            console.log("Estas son las regiones seleccionadas: ", regionesSelecc.value);
+            console.log("Estas son las bibliografias selccionadas: ", idsBiblio);
+            break;
+    }
+
+    dialogFormVisibleBiblio.value = false;
+}
+
+/*const cerrarBiblio = async (idsSeleccionados) => {
+    let nomComSelecc;
+
     dialogFormVisibleBiblio.value = false;
     if (!idsSeleccionados || idsSeleccionados.length === 0) return;
 
@@ -1414,7 +1575,7 @@ const cerrarBiblio = async (idsSeleccionados) => {
             console.error("Error al asociar NomComun:", error.response?.data || error);
         }
     }
-};
+};*/
 
 const activarEdicionGeneral = () => {
     if (!nodoSeleccionadoArbol.value) {
@@ -1475,7 +1636,7 @@ const ejecutarTraspasoDesdeModal = (nodoRegion) => {
         const nuevaFila = {
             IdRegion: nodoRegion.IdRegion,
             Region: nodoRegion.NombreRegion,
-            TipoDistribucion: { id: null },
+            TipoDistribucion: { id: 3 },
             Observaciones: "",
             Biblio: { url: '/storage/images/Libro_Rojo.svg', texto: '' },
             esNuevo: true
@@ -1606,6 +1767,7 @@ const tipoSeleccion = ref('');
 const tablaNomComunAsociados = ref([]);
 const tabInicial = ref("NomComun");
 const idRegionSeleccionada = ref(null);
+const regionesSelecc = ref([]);
 const idCaractSeleccionada = ref(null);
 const idRegionCaractSeleccionada = ref(null);
 const idTipoDistSeleccionada = ref(null);
@@ -1657,10 +1819,8 @@ const observacionesRegTab = ref('');
 const observaciones = ref('');
 
 const tablaNomComun = ref([]);
-const tablaNomComunReg = ref([]);
 
 const tablaCaractReg = ref([]);
-
 
 const totalRegionCaract = ref(0);
 
@@ -1695,11 +1855,7 @@ const todosLosTiposDeRegionTree = ref([]);
 let ultimoEventoExpandTime = 0;
 const contRegNomCom = ref(0);
 
-
-const refTablaNomComunModal = ref(null);
-const refTablaRegionesModal = ref(null);
 const refTablaBiblioModal = ref(null);
-
 
 const abrirResumenRegionTaxon = () => {
     idRegionSeleccionada.value = null;
@@ -1914,25 +2070,6 @@ const columnasDefinidas = ref([
     }
 ]);
 
-
-const columnasDefinidasModal = ref([
-    {
-        prop: 'NombreComun', label: 'Nombre comun', minWidth: '120',
-        align: 'left', tipo: 'texto', filtrable: true
-    },
-    {
-        prop: 'Lengua', label: 'Lengua', minWidth: '120',
-        align: 'left', tipo: 'texto', filtrable: true
-    }
-]);
-
-const columnasDefinidasRegNomCom = ref([
-    {
-        prop: 'Region', label: 'Región', minWidth: '120',
-        align: 'left', tipo: 'Texto', filtrable: true
-    }
-]);
-
 const opcionesFiltroNomComun = ref([
     { label: 'Nombre común', value: 'NomComun' },
     { label: 'Lengua', value: 'Lengua' },
@@ -2046,9 +2183,6 @@ const colDefBiblioFinal = ref([
 
 const tablaBibliografiasRel = ref([]);
 const totalBibliografiasRel = ref(0);
-
-const totalRegNomComun = ref(0);
-const totalRegionNomComun = ref(0);
 
 const seleccionarPrimeroPorDefault = () => {
     if (tiposRegionTreeData.value && tiposRegionTreeData.value.length > 0) {
@@ -2262,7 +2396,6 @@ watch(
         selectedTipoRegionNode.value = null;
         selectedNode.value = null;
         activePathIds.value = [];
-        tablaNomComunReg.value = [];
         tablaBibliografiasRel.value = [];
         observacionesGeneral.value = "";
         observaciones.value = "";
@@ -2282,9 +2415,8 @@ watch(
                 tablaNomComun.value = data;
                 tablaNomComunAsociados.value = data;
                 nombresAsociadosTaxon.value = data;
-                totalRegNomComun.value = data.length;
             }
-
+            console.log("Esto es lo que vale tablaNomComunAsociados: ", tablaNomComunAsociados.value)
             if (respRegion.status === 'fulfilled' && respRegion.value.status === 200) {
                 const data = respRegion.value.data;
                 const tiposDistList = tiposDistribucion.value || [];
@@ -2322,12 +2454,7 @@ watch(
                 if (tablaNomComunPrincipalRef.value?.$refs.tableRef) {
                     tablaNomComunPrincipalRef.value.$refs.tableRef.setCurrentRow(null);
                 }
-                if (refTablaNomComunModal.value?.$refs.tableRef) {
-                    refTablaNomComunModal.value.$refs.tableRef.setCurrentRow(null);
-                }
-                if (refTablaRegionesModal.value?.$refs.tableRef) {
-                    refTablaRegionesModal.value.$refs.tableRef.setCurrentRow(null);
-                }
+
                 if (refTablaBiblioModal.value?.$refs.tableRef) {
                     refTablaBiblioModal.value.$refs.tableRef.setCurrentRow(null);
                 }
@@ -2426,12 +2553,9 @@ const clickNomComunOriginal = (row) => {
     tablaBibliografiasRel.value = [];
     totalBibliografiasRel.value = 0;
     observaciones.value = "";
-    tablaNomComunReg.value = row.Regiones || [];
-    totalRegionNomComun.value = tablaNomComunReg.value.length;
+
     nextTick(() => {
-        if (refTablaRegionesModal.value?.$refs.tableRef) {
-            refTablaRegionesModal.value.$refs.tableRef.setCurrentRow(null);
-        }
+        
         if (refTablaBiblioModal.value?.$refs.tableRef) {
             refTablaBiblioModal.value.$refs.tableRef.setCurrentRow(null);
         }
@@ -2513,9 +2637,6 @@ const ejecutarEliminacion = async (mensajeExito) => {
         mostrarNotificacion("Aviso", "No se pudo eliminar la relación.", "warning");
     }
 };
-
-
-
 
 const clickNomComun = (row) => clickNomComunOriginal(row);
 
@@ -2619,7 +2740,6 @@ const clickNomCom = async (data) => {
         idRegionSeleccionada.value = null;
         selectedNode.value = null;
         tipoSeleccion.value = 'comun';
-        tablaNomComunReg.value = data.Regiones || [];
     }
 };
 
@@ -2743,16 +2863,12 @@ const eliminarCaractReg = async (row) => {
 }
 
 const clickRegNomCom = async (row) => {
+    idNomComunSeleccionado.value = row.IdNomComun;
     citaCompletaResumen.value = "";
     idBiblioSeleccionada.value = null;
     editandoObsReg.value = false;
     idRegionSeleccionada.value = row.IdRegion || row.id || row.IdCatRegion;
     idBiblioSeleccionada.value = null;
-    nextTick(() => {
-        if (refTablaBiblioModal.value?.$refs.tableRef) {
-            refTablaBiblioModal.value.$refs.tableRef.setCurrentRow(null);
-        }
-    });
     observacionesRegTab.value = row.ObservacionesReg || row.Observaciones || "";
     await cargarBibliografiasRelacionadas();
 };
@@ -2779,6 +2895,7 @@ const cargarBibliografiasRelCaract = async () => {
 };
 
 const cargarBibliografiasRelacionadas = async () => {
+
     if (idNomComunSeleccionado.value && idRegionSeleccionada.value && props.taxonAct.id) {
         try {
             const url = `/obtener-biblio-nomcomun-region/${idNomComunSeleccionado.value}/${idRegionSeleccionada.value}/${props.taxonAct.id}`;
@@ -2944,6 +3061,36 @@ watch(filterText, (nuevoValor) => {
 </script>
 
 <style scoped>
+
+.arbol-regiones-sin :deep(
+        .el-tree-node__content:has(> .ocultar-check) > .el-checkbox
+    ) {
+        visibility: hidden !important;
+        pointer-events: none;
+    }
+	
+.arbol-wrapper {
+        flex: 1;
+        min-height: 0;        
+    }
+	
+.custom-tree-node{
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 5px;
+        box-sizing: border-box;
+        border-radius: 4px;
+        color: #222 !important;
+    }
+
+.contenido-region {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
 
     .contenedor-rel-caract {
         width: 100%;
@@ -3120,8 +3267,6 @@ watch(filterText, (nuevoValor) => {
     display: block;
     width: 100%;
 }
-
-
 
 .list-panel {
     height: 100%;
