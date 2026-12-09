@@ -21,7 +21,7 @@ const emit = defineEmits(['cerrar']);
 const selectedRowId = ref(null);
 
 const manejarClickFila = (row) => {
-    selectedRowId.value = row.IdTipoDistribucion;
+    selectedRowId.value = row ? row.IdTipoDistribucion : null;
 };
 
 const tableRowClassName = ({ row }) => {
@@ -38,7 +38,7 @@ const irAlRegistroEspecifico = async (idEncontrado) => {
         }
 
         selectedRowId.value = null;
-        if (tablaRef.value) tablaRef.value.selectedRow = null;
+        if (tablaRef.value) tablaRef.value.setCurrentRow(null);
 
         const currentSort = tablaRef.value?.sorting || { prop: 'Descripcion', order: 'asc' };
 
@@ -55,10 +55,10 @@ const irAlRegistroEspecifico = async (idEncontrado) => {
             await tablaRef.value.irAPagina(paginaDestino);
             await nextTick();
 
-            const fila = currentData.value.find(d => d.IdTipoDistribucion === idEncontrado);
+            const fila = currentData.value.find(d => String(d.IdTipoDistribucion) === String(idEncontrado));
             if (fila) {
                 selectedRowId.value = idEncontrado;
-                tablaRef.value.selectedRow = fila;
+                tablaRef.value.setCurrentRow(fila);
 
                 setTimeout(() => {
                     tablaRef.value.forzarFocoFilaVerde();
@@ -135,7 +135,7 @@ const handleFormSubmited = (datosDelFormulario) => {
     if (registroExistenteLocal) {
         selectedRowId.value = registroExistenteLocal.IdTipoDistribucion;
         if (tablaRef.value) {
-            tablaRef.value.selectedRow = registroExistenteLocal;
+            tablaRef.value.setCurrentRow(registroExistenteLocal);
             tablaRef.value.forzarFocoFilaVerde();
         }
         mostrarNotificacion("Aviso", mensajeDuplicado, "warning");

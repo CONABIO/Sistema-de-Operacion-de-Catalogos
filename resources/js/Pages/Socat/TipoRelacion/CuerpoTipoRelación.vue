@@ -19,7 +19,6 @@ import CambiarIconoButton from "@/Components/Biotica/CambiarIconoButton.vue";
 import BotonSalir from '@/Components/Biotica/SalirButton.vue';
 
 const { permisos } = usePermisos();
-
 const moduloSocat = ref('MnuCatTipRel');
 const notificacionVisible = ref(false);
 const notificacionTitulo = ref("");
@@ -38,16 +37,12 @@ const esModalVisible = ref(false);
 const formModalRef = ref(null);
 const descripcionInputRef = ref(null);
 const ICONO_POR_DEFECTO = '/storage/images/RERJvyv0qvxOR9of8BRobZjiodN2DK4euvMWNYkZ.png';
-
-/*Se agrego la funcion emit para que retorne el cerrar al componente padre  */
 const emit = defineEmits(['cerrar']);
-
 const esModalIconosVisible = ref(false);
 const terminoBusquedaIcono = ref('');
 const listaIconosEncontrados = ref([]);
 const cargandoIconos = ref(false);
 let debounceTimer = null;
-
 const formModal = ref({
     Descripcion: "",
     Direccionalidad: null,
@@ -227,14 +222,69 @@ const traduccionesIconos = {
     'nube': 'cloud',
 };
 
+const svgsIconos = ref({});
+const ICONIFY_HOSTS = [
+    'https://api.iconify.design',
+    'https://api.simplesvg.com',
+    'https://api.unisvg.com',
+];
+
+const fetchIconifyJsonConRespaldo = async (path) => {
+    for (const host of ICONIFY_HOSTS) {
+        try {
+            const res = await fetch(`${host}${path}`);
+            if (res.ok) return await res.json();
+        } catch (e) {
+        }
+    }
+    return null;
+};
+
+const cargarSvgsPorLotes = async (iconNames) => {
+    const pendientes = iconNames.filter(name => !svgsIconos.value[name] && name.includes(':'));
+    if (pendientes.length === 0) return;
+
+    const porPrefijo = {};
+    for (const fullName of pendientes) {
+        const [prefix, name] = fullName.split(':');
+        if (!porPrefijo[prefix]) porPrefijo[prefix] = [];
+        porPrefijo[prefix].push(name);
+    }
+
+    const peticiones = [];
+    for (const [prefix, names] of Object.entries(porPrefijo)) {
+        for (let i = 0; i < names.length; i += 40) {
+            const chunk = names.slice(i, i + 40);
+            peticiones.push(
+                fetchIconifyJsonConRespaldo(`/${prefix}.json?icons=${chunk.join(',')}`).then(data => {
+                    if (!data || !data.icons) return;
+                    for (const name of chunk) {
+                        const iconData = data.icons[name]
+                            || (data.aliases?.[name]?.parent ? data.icons[data.aliases[name].parent] : null);
+                        if (!iconData) continue;
+                        const left = iconData.left ?? data.left ?? 0;
+                        const top = iconData.top ?? data.top ?? 0;
+                        const width = iconData.width ?? data.width ?? 16;
+                        const height = iconData.height ?? data.height ?? 16;
+                        svgsIconos.value[`${prefix}:${name}`] =
+                            `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="${left} ${top} ${width} ${height}">${iconData.body}</svg>`;
+                    }
+                })
+            );
+        }
+    }
+    await Promise.all(peticiones);
+};
 
 const seleccionarIcono = async (iconName) => {
     try {
-        const response = await fetch(`https://api.iconify.design/${iconName}.svg`);
-        if (!response.ok) {
+        if (!svgsIconos.value[iconName]) {
+            await cargarSvgsPorLotes([iconName]);
+        }
+        const svgContent = svgsIconos.value[iconName];
+        if (!svgContent) {
             throw new Error('No se pudo obtener el SVG del ícono.');
         }
-        const svgContent = await response.text();
 
         const nodeId = selectedNode.value.IdTipoRelacion;
         const datosUpdate = { RutaIcono: svgContent };
@@ -264,6 +314,7 @@ const buscarIconos = async () => {
     let terminoDeBusqueda = terminoBusquedaIcono.value.toLowerCase().trim();
     if (terminoDeBusqueda === '') {
         listaIconosEncontrados.value = iconosSugeridos;
+        cargarSvgsPorLotes(iconosSugeridos);
         return;
     }
     if (terminoDeBusqueda.length < 3) {
@@ -276,9 +327,9 @@ const buscarIconos = async () => {
     }
     cargandoIconos.value = true;
     try {
-        const response = await fetch(`https://api.iconify.design/search?query=${terminoDeBusqueda}&limit=48`);
-        const data = await response.json();
-        listaIconosEncontrados.value = data.icons || [];
+        const data = await fetchIconifyJsonConRespaldo(`/search?query=${encodeURIComponent(terminoDeBusqueda)}&limit=48`);
+        listaIconosEncontrados.value = data?.icons || [];
+        await cargarSvgsPorLotes(listaIconosEncontrados.value);
     } catch (error) {
         console.error("Error al buscar íconos:", error);
         mostrarNotificacion("Error de red", "No se pudieron buscar los íconos.", "error");
@@ -292,6 +343,7 @@ const onInputBusquedaIcono = () => {
 
     if (terminoBusquedaIcono.value.trim() === '') {
         listaIconosEncontrados.value = iconosSugeridos;
+        cargarSvgsPorLotes(iconosSugeridos);
         return;
     }
 
@@ -301,7 +353,7 @@ const onInputBusquedaIcono = () => {
 };
 
 
-const abrirModalIconos = () => {
+const abrirModalIconos = async () => {
     if (!selectedNode.value) {
         return ElMessage.warning('Por favor, seleccione un nodo para asignarle un ícono.');
     }
@@ -317,6 +369,12 @@ const abrirModalIconos = () => {
     terminoBusquedaIcono.value = '';
     listaIconosEncontrados.value = iconosSugeridos;
     esModalIconosVisible.value = true;
+    cargandoIconos.value = true;
+    try {
+        await cargarSvgsPorLotes(iconosSugeridos);
+    } finally {
+        cargandoIconos.value = false;
+    }
 };
 
 const cerrarModalIconos = () => {
@@ -620,7 +678,7 @@ const guardarDesdeModal = async () => {
             nodeIdToScrollToAfterNotification.value = duplicado.IdTipoRelacion;
             cerrarModalOperacion();
             selectAndFocusNode(duplicado.IdTipoRelacion);
-            mostrarNotificacion("Aviso", `El tipo de relación ingresado ya existe en este nivel.`, "warning");
+            mostrarNotificacion("Aviso", `El tipo de relación ingresado ya existe en este nivel, las modificaciones no se realizaron.`, "warning");
             return;
         }
     }
@@ -1011,8 +1069,8 @@ const cerrarDialogo = () => {
                     </div>
 
                     <el-form-item prop="Descripcion" label="Descripción del tipo de relación:">
-                        <el-input ref="descripcionInputRef" v-model="formModal.Descripcion"
-                            placeholder="Ingrese la descripción" clearable maxlength="55" show-word-limit />
+                        <el-input type="textarea" ref="descripcionInputRef" v-model="formModal.Descripcion"
+                            placeholder="Ingrese la descripción" clearable maxlength="55" show-word-limit  :autosize="{ minRows: 1, maxRows: 2 }" resize="none"/>
                     </el-form-item>
 
                     <el-form-item prop="Direccionalidad" label="Direccionalidad:">
@@ -1039,7 +1097,7 @@ const cerrarDialogo = () => {
                 <div v-loading="cargandoIconos" class="icon-grid mt-4">
                     <div v-for="iconName in listaIconosEncontrados" :key="iconName" class="icon-item"
                         @click="seleccionarIcono(iconName)">
-                        <img :src="`https://api.iconify.design/${iconName}.svg?color=currentColor`" />
+                        <span v-if="svgsIconos[iconName]" v-html="svgsIconos[iconName]" class="icon-svg-preview"></span>
                     </div>
                 </div>
                 <p v-if="!cargandoIconos && terminoBusquedaIcono.length >= 3 && listaIconosEncontrados.length === 0"
@@ -1322,6 +1380,14 @@ const cerrarDialogo = () => {
     background-color: #f5f7fa;
     color: #409eff;
     transform: scale(1.1);
+}
+
+.icon-svg-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    line-height: 1;
 }
 
 .icon-section-title {

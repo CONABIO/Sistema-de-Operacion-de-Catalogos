@@ -60,8 +60,11 @@
                                                             <el-card class="panel-card list-panel" shadow="never">
                                                                 <template #header>
                                                                     <div
-                                                                        style="display: flex; align-items: center; margin-top: -4px; margin-bottom: -6px;">
+                                                                        style="display: flex; justify-content: space-between; align-items: center; margin-top: -4px; margin-bottom: -6px; width: 100%;">
                                                                         <span>Tipo de región</span>
+                                                                        <div class="contenedor-botones-asociados">
+                                                                            <BotonTraspaso @traspasa="onCreaRelacion" v-if="hasPermisos(moduloSocatNomComun, 'Altas')"/>
+                                                                        </div>
                                                                     </div>
                                                                 </template>
                                                                 <div class="demo-tree panel-nombre">
@@ -140,13 +143,17 @@
                                                                 @confirmar="guardarCambiosObsGeneral"
                                                                 :disabled="!editandoObsGeneral"
                                                                 v-if="hasPermisos(moduloSocatNomComun, 'Cambios')" />
-                                                            <BotonTraspaso @traspasa="onCreaRelacion" v-if="hasPermisos(moduloSocatNomComun, 'Altas')"/>
                                                             <el-tooltip class="item" effect="dark" content="Bibliografia" placement="top">
                                                                 <el-button @click="abrirResumenRegiones" circle
                                                                     style="background-color: #509165; color: white;">
                                                                     <el-icon><Management /></el-icon>
                                                                 </el-button>
                                                             </el-tooltip>
+                                                        </div>
+                                                        <div style="padding: 5px 10px; background: #fafafa; border-bottom: 1px solid #eee; display: flex; align-items: center;">
+                                                            <el-checkbox v-model="mostrarTodasRegiones" @change="toggleExpandirRegionesAsociadas" size="small">
+                                                                Todas las regiones
+                                                            </el-checkbox>
                                                         </div>
                                                     </div>
 
@@ -183,7 +190,7 @@
                                                             description="No hay nombres asociados" :image-size="60" />
                                                     </div>
 
-                                                    <div  v-if="tipoSeleccion === 'region'"  style="padding: 12px; background: #fafafa; border-top: 1px solid #eee;">
+                                                    <div style="padding: 12px; background: #fafafa; border-top: 1px solid #eee;">
                                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
                                                             <span style="font-weight: bold; color: #606266;">
                                                                 {{ etiquetaObservaciones }}
@@ -195,7 +202,7 @@
                                                             :rows="2"
                                                             :placeholder="placeholderObservaciones"
                                                             style="font-size: 12px;"
-                                                            :disabled="!editandoObsGeneral"
+                                                            :disabled="!editandoObsGeneral || tipoSeleccion !== 'region'"
                                                         />
                                                     </div>
                                                 </div>
@@ -793,6 +800,8 @@ const moduloSocatNomComun = ref("RelNombreNomComun")
 
 let backupFilaRegion = null;
 
+
+
 const cancelarEdicionRegion = () => {
     if (!editandoFilaRegion.value) return;
     if (filaRegionSeleccionada.value && filaRegionSeleccionada.value.esNuevo) {
@@ -1351,6 +1360,7 @@ const vincularInmediatoCaract = async (idBiblio) => {
 
 
 
+
 const dialogFormVisibleBiblio = ref(false);
 
 const abrirBiblio = () => {
@@ -1601,7 +1611,31 @@ const idRegionCaractSeleccionada = ref(null);
 const idTipoDistSeleccionada = ref(null);
 const tablaBiblioCaract = ref([]);
 const totalBiblioCaract = ref(0);
+
+
 const nombresAsociadosTaxon = ref([]);
+
+const mostrarTodasRegiones = ref(false);
+
+const toggleExpandirRegionesAsociadas = (expandir) => {
+    const nodesMap = asociadosTreeRef.value?.store?.nodesMap;
+    if (!nodesMap) return;
+
+    for (const key in nodesMap) {
+        const node = nodesMap[key];
+        if (node && !node.isLeaf) {
+            node.expanded = Boolean(expandir);
+        }
+    }
+};
+
+watch(() => nombresAsociadosTaxon.value, async () => {
+    if (mostrarTodasRegiones.value) {
+        await nextTick();
+        toggleExpandirRegionesAsociadas(true);
+    }
+});
+
 
 const localTreeData = ref([]);
 const localTreeDataTaxon = ref([]);
@@ -1726,15 +1760,17 @@ const clickRegResumenTaxon = async (row) => {
 
 const etiquetaObservaciones = computed(() => {
     if (tipoSeleccion.value === 'comun') return 'Observaciones de nombre común:';
-    if (tipoSeleccion.value === 'region') return 'Observaciones asociadas a la relación Taxón-Nombre común-Región:';
-    return 'Observaciones:';
+    return 'Observaciones asociadas a la relación Taxón-Nombre común-Región:';
 });
 
-
 const placeholderObservaciones = computed(() => {
-    return tipoSeleccion.value === 'region'
-        ? 'Observaciones asociadas a la relación Taxón-Nombre común-Región'
-        : 'Observaciones de nombre común...';
+    if (tipoSeleccion.value === 'region') {
+        return 'Observaciones asociadas a la relación Taxón-Nombre común-Región';
+    }
+    if (tipoSeleccion.value === 'comun') {
+        return 'Observaciones de nombre común...';
+    }
+    return 'Seleccione una región asociada para ver o editar sus observaciones...';
 });
 
 const deepCopy = (data) => JSON.parse(JSON.stringify(data));
@@ -1858,6 +1894,10 @@ const columnasDefinidasNomCom = ref([
     },
     {
         prop: 'Lengua', label: 'Lengua', minWidth: '70',
+        sortable: true, filtrable: true, align: 'left'
+    },
+    {
+        prop: 'Observaciones', label: 'Observaciones', minWidth: '70',
         sortable: true, filtrable: true, align: 'left'
     },
 
@@ -2183,7 +2223,7 @@ const onCreaRelacion = async () => {
         }
     } catch (error) {
         console.error("Error al guardar:", error);
-        mostrarNotificacion("Aviso", "La relación de nombre común con región ya existe ", "warning");
+        mostrarNotificacion("Aviso", "La relación entre el Taxón – Nombre común – Región ya existe.", "warning");
     }
 };
 
@@ -2407,19 +2447,23 @@ const confirmarEliminarAsociacion = () => {
 
     const esRegion = !!nodoSeleccionadoArbol.value.Region;
     let mensaje = "";
+    let mensajeExito = "";
 
     if (esRegion) {
         const nombreComunPadre = nombresAsociadosTaxon.value.find(nc =>
-            (nc.IdNomComun || nc.id) === nodoSeleccionadoArbol.value.IdNomComun
+            String(nc.IdNomComun || nc.id) === String(nodoSeleccionadoArbol.value.IdNomComun)
         );
 
         if (nombreComunPadre && nombreComunPadre.Regiones && nombreComunPadre.Regiones.length === 1) {
             mensaje = "¿Está seguro de borrar la región y la asociación del nombre común con el taxón?";
+            mensajeExito = "La región y la asociación del nombre común con el taxón se han eliminado correctamente.";
         } else {
             mensaje = "¿Está seguro de eliminar la región seleccionada y su bibliografía asociada?";
+            mensajeExito = "La región y su bibliografía asociada se han eliminado correctamente.";
         }
     } else {
-        mensaje = `¿Está seguro de eliminar el nombre común seleccionado y sus regiones y bibliografías?`;
+        mensaje = "¿Está seguro de eliminar el nombre común seleccionado y sus regiones y bibliografías?";
+        mensajeExito = "El nombre común seleccionado, sus regiones y bibliografías se han eliminado correctamente.";
     }
 
     ElMessageBox({
@@ -2438,13 +2482,13 @@ const confirmarEliminarAsociacion = () => {
             ]),
             h('div', { class: 'footer-buttons' }, [
                 h(BotonCancelar, { onClick: () => ElMessageBox.close() }),
-                h(BotonAceptar, { onClick: ejecutarEliminacion }),
+                h(BotonAceptar, { onClick: () => ejecutarEliminacion(mensajeExito) }),
             ])
         ])
     }).catch(() => { });
 };
 
-const ejecutarEliminacion = async () => {
+const ejecutarEliminacion = async (mensajeExito) => {
     ElMessageBox.close();
     try {
         const payload = {
@@ -2454,16 +2498,22 @@ const ejecutarEliminacion = async () => {
         };
         const response = await axios.delete('/eliminar-asociacion-nomcomun', { data: payload });
         if (response.status === 200) {
-            mostrarNotificacion("Eliminación", response.data.message, "success");
+            mostrarNotificacion("Eliminación", mensajeExito || response.data.message, "success");
             await recargarNombresAsociados();
             nodoSeleccionadoArbol.value = null;
             idRegionSeleccionada.value = null;
+            idNomComunSeleccionado.value = null;
+            tipoSeleccion.value = '';
+            observacionesGeneral.value = '';
+            valorOriginalObsGeneral.value = '';
+            editandoObsGeneral.value = false;
         }
     } catch (error) {
         console.error("Error al eliminar:", error.response);
         mostrarNotificacion("Aviso", "No se pudo eliminar la relación.", "warning");
     }
 };
+
 
 
 
@@ -2751,9 +2801,17 @@ const cargarBibliografiasRelacionadas = async () => {
     }
 }
 
-const cerrarReg = () => {
+const cerrarReg = async () => {
     dialogFormVisibleReg.value = false;
-}
+    await cargaRegionesCatalogos();
+    await nextTick();
+    if (selectedTipoRegionNode.value) {
+        tiposRegionTreeRef.value?.setCurrentKey(selectedTipoRegionNode.value.IdTipoRegion);
+    }
+    if (selectedNode.value) {
+        treeRef.value?.setCurrentKey(selectedNode.value.IdRegion);
+    }
+};
 
 const abrirNomCom = () => {
     dialogFormVisibleNomCom.value = true;
@@ -2867,6 +2925,7 @@ const irAlNodoBuscado = async () => {
             `No se encontró "${filterText.value}" al mismo nivel de la región seleccionada.`,
             "warning"
         );
+        filterText.value = '';
     }
 };
 
