@@ -17,10 +17,119 @@ import BotonSalir from '@/Components/Biotica/SalirButton.vue';
 import IconoMundo from '@/Components/Biotica/IconoMundo.vue';
 import CuerpoTipoRegion from '@/Pages/Socat/TipoRegion/CuerpoTipoRegion.vue';
 import { Plus, Download } from '@element-plus/icons-vue';
+import BotonTraspaso from '@/Components/Biotica/BtnTraspaso.vue';
+import usePermisos from '@/composables/usePermisos';
+
+const { permisos } = usePermisos();
+const moduloSocat = ref('MnuCatReg');
 
 const tipoBusqueda = ref('inicia');
 
 const nodoDuplicadoParaSeleccionar = ref(null);
+const nodoPendienteParaSeleccionar = ref(null);
+
+const buscarCoincidenciasPorNombreYTipo = (nodes, nombreUpper, idTipoRegion, resultados = []) => {
+    for (const node of nodes) {
+        if (
+            (node.NombreRegion || "").trim().toUpperCase() === nombreUpper &&
+            Number(node.IdTipoRegion) === Number(idTipoRegion)
+        ) {
+            resultados.push(node);
+        }
+        if (node.children && node.children.length > 0) {
+            buscarCoincidenciasPorNombreYTipo(node.children, nombreUpper, idTipoRegion, resultados);
+        }
+    }
+    return resultados;
+};
+
+const seleccionarNodoPendiente = async () => {
+    const pendiente = nodoPendienteParaSeleccionar.value;
+    if (!pendiente) return;
+    nodoPendienteParaSeleccionar.value = null;
+
+    let nodoEncontrado = null;
+
+    if (pendiente.id) {
+        nodoEncontrado = findNodeById(localTreeData.value, pendiente.id);
+    }
+
+    if (!nodoEncontrado) {
+        let listaHermanos = [];
+        if (!pendiente.idPadreReal || pendiente.idPadreReal === 0) {
+            listaHermanos = localTreeData.value;
+        } else {
+            const nodoPadre = findNodeById(localTreeData.value, pendiente.idPadreReal);
+            listaHermanos = nodoPadre?.children || [];
+        }
+
+        nodoEncontrado = listaHermanos.find(n =>
+            (n.NombreRegion || "").trim().toUpperCase() === pendiente.nombre &&
+            Number(n.IdTipoRegion) === Number(pendiente.idTipoRegion)
+        );
+    }
+
+    if (!nodoEncontrado) {
+        const coincidencias = buscarCoincidenciasPorNombreYTipo(
+            localTreeData.value,
+            pendiente.nombre,
+            pendiente.idTipoRegion
+        );
+        if (coincidencias.length > 0) {
+            coincidencias.sort((a, b) => Number(b.IdRegion) - Number(a.IdRegion));
+            nodoEncontrado = coincidencias[0];
+        }
+    }
+
+    if (!nodoEncontrado) return;
+
+    if (selectedTipoRegionNode.value?.IdTipoRegion !== nodoEncontrado.IdTipoRegion) {
+        const nodoTipo = findNodeInTipoRegionTree(tiposRegionTreeData.value, nodoEncontrado.IdTipoRegion);
+        if (nodoTipo) {
+            selectedTipoRegionNode.value = nodoTipo;
+            activePathIds.value = findPathInTree(tiposRegionTreeData.value, nodoTipo.IdTipoRegion) || [];
+        }
+    }
+
+    filterText.value = '';
+    await nextTick();
+
+    setTimeout(() => {
+        if (selectedTipoRegionNode.value) {
+            tiposRegionTreeRef.value?.setCurrentKey(selectedTipoRegionNode.value.IdTipoRegion);
+        }
+
+        const tree = treeRef.value;
+        if (!tree) return;
+
+        const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
+        if (nodeInTree) {
+            let p = nodeInTree.parent;
+            while (p && p.level > 0) {
+                p.expanded = true;
+                p = p.parent;
+            }
+            selectedNode.value = nodeInTree.data;
+            tree.setCurrentKey(nodoEncontrado.IdRegion);
+        } else {
+            selectedNode.value = nodoEncontrado;
+            tree.setCurrentKey(nodoEncontrado.IdRegion);
+        }
+
+        setTimeout(() => {
+            const el = document.getElementById('region-node-' + nodoEncontrado.IdRegion);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 100);
+    }, 150);
+};
+
+const hasPermisos = (etiqueta, modulo) => {
+    const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+
+    return permiso[modulo];
+};
 
 const handleCerrarNotificacion = async () => {
     notificacionVisible.value = false;
@@ -34,7 +143,7 @@ const handleCerrarNotificacion = async () => {
             if (nodoTipo) seleccionarTipoRegionBase(nodoTipo);
         }
         filterText.value = '';
-        treeKey.value++; 
+        treeKey.value++;
         await nextTick();
         await new Promise(resolve => setTimeout(resolve, 200));
         const tree = treeRef.value;
@@ -60,6 +169,12 @@ const handleCerrarNotificacion = async () => {
                     }
                 }
             }, 300);
+        }
+    } else if (selectedNode.value) {
+        await nextTick();
+        const el = document.getElementById('region-node-' + selectedNode.value.IdRegion);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     }
 };
@@ -174,17 +289,24 @@ const props = defineProps({
     modal: { type:Boolean, required:false, default:false }
 });
 
-/*Juan carlos Mora 11/06/2026
-Se agregan las funciones para que al presionar el boton de salir cierre 
-    el modal y no salga al menu principal*/
 
-const emit = defineEmits(['cerrar']);
+const emit = defineEmits(['cerrar', 'traspasar']);
+
 
 const cerrarDialogo = () => {
     emit('cerrar');
-} 
+}
 
-/*Juan Carlos Mora Morquecho */
+
+const onTraspasarRegion = () => {
+    if (!selectedNode.value) {
+        mostrarNotificacion("Aviso", "Por favor, seleccione una región de la lista para traspasar.", "warning");
+        return;
+    }
+    emit('traspasar', selectedNode.value);
+};
+
+
 
 const botonNuevoDeshabilitado = computed(() => {
     if (!selectedTipoRegionNode.value) return true;
@@ -394,8 +516,8 @@ watch(() => props.tiposDeRegionTreeProp, (newVal) => {
     }
 }, { immediate: true, deep: true });
 
-watch(() => props.tiposDeRegionProp, (newVal) => { 
-    listaTiposDeRegion.value = newVal; 
+watch(() => props.tiposDeRegionProp, (newVal) => {
+    listaTiposDeRegion.value = newVal;
 }, { immediate: true, deep: true });
 
 
@@ -437,62 +559,72 @@ const filterNodeMethod = (value, data, node) => {
 };
 
 
-const irAlNodoBuscado = () => {
+const irAlNodoBuscado = async () => {
     if (!filterText.value || !treeRef.value) return;
-
     const textoBusqueda = filterText.value.toLowerCase();
-    const idTipoTarget = selectedTipoRegionNode.value?.IdTipoRegion;
-    const nombreTipoTarget = selectedTipoRegionNode.value?.Descripcion || "este nivel";
-    const encontrarEnArbol = (nodos) => {
-        for (const nodo of nodos) {
-            const coincideNombre = (nodo.NombreRegion || "").toLowerCase().includes(textoBusqueda);
-            const coincideTipo = nodo.IdTipoRegion === idTipoTarget;
-
-            if (coincideNombre && coincideTipo) return nodo;
-
-            if (nodo.children?.length) {
-                const encontrado = encontrarEnArbol(nodo.children);
-                if (encontrado) return encontrado;
-            }
+    let nodosMismoNivel = [];
+    if (selectedNode.value) {
+        const idPadre = selectedNode.value.IdRegionAsc;
+        if (idPadre && idPadre !== selectedNode.value.IdRegion) {
+            const nodoPadre = findNodeById(localTreeData.value, idPadre);
+            nodosMismoNivel = nodoPadre ? (nodoPadre.children || []) : [];
+        } else {
+            nodosMismoNivel = filteredRegionsTree.value;
+        }
+    } else {
+        nodosMismoNivel = filteredRegionsTree.value;
+    }
+    const buscarEntreHermanos = (nodos) => {
+        for (const n of nodos) {
+            const coincide = (n.NombreRegion || "").toLowerCase().includes(textoBusqueda);
+            if (coincide) return n;
         }
         return null;
     };
-
-    let match = null;
-    let ambitoBusquedaNombre = "el catálogo";
-    if (selectedNode.value) {
-        ambitoBusquedaNombre = `"${selectedNode.value.NombreRegion}"`;
-        const nodoActual = treeRef.value.getNode(selectedNode.value.IdRegion);
-        if (nodoActual && nodoActual.data.children) {
-            match = encontrarEnArbol(nodoActual.data.children);
-        }
-    } else {
-        match = encontrarEnArbol(filteredRegionsTree.value);
+    let match = nodosMismoNivel.find(n => (n.NombreRegion || "").toLowerCase().includes(textoBusqueda));
+    if (!match) {
+        match = buscarEntreHermanos(nodosMismoNivel);
     }
+
     if (match) {
         selectedNode.value = match;
-        treeRef.value.setCurrentKey(match.IdRegion);
-        let nodeInTree = treeRef.value.getNode(match.IdRegion);
-        if (nodeInTree) {
-            let parent = nodeInTree.parent;
-            while (parent) {
-                parent.expanded = true;
-                parent = parent.parent;
+        await nextTick();
+
+        if (treeRef.value) {
+            const nodeInTree = treeRef.value.getNode(match.IdRegion);
+            if (nodeInTree) {
+                let parent = nodeInTree.parent;
+                while (parent && parent.level > 0) {
+                    parent.expanded = true;
+                    parent = parent.parent;
+                }
+                treeRef.value.setCurrentKey(match.IdRegion);
             }
         }
 
-        nextTick(() => {
+        setTimeout(() => {
             const el = document.getElementById('region-node-' + match.IdRegion);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const row = el.closest('.el-tree-node__content');
+                if (row) {
+                    row.style.backgroundColor = "#ddf6dd";
+                    setTimeout(() => row.style.backgroundColor = "", 2000);
+                }
+            }
+        }, 150);
+
+         filterText.value = '';
     } else {
         mostrarNotificacion(
             "Aviso",
-            `No se encontró "${filterText.value}" como ${nombreTipoTarget}.`,
+            `No se encontró "${filterText.value}" al mismo nivel de la región seleccionada.`,
             "warning"
         );
     }
 };
+
+
 
 function findNodeById(nodes, id) {
     for (const node of nodes) {
@@ -598,7 +730,6 @@ onMounted(() => {
             formModal.value.IdTipoRegion = id;
             esModalTipoRegionVisible.value = false;
             ElMessage.success(`Se ha seleccionado: "${descripcion}"`);
-            //router.reload({ only: ['tiposDeRegionProp'] });
         }
     };
     window.addEventListener('message', handleMessageFromIframe);
@@ -642,31 +773,26 @@ const handleNodeSelected = (data) => {
 
 const handleManageTiposRegion = () => { esModalTipoRegionVisible.value = true; };
 
-const cerrarModalTipoRegion = () => {
-    router.reload({
-        only: ['tiposDeRegionTreeProp', 'tiposDeRegionProp', 'treeDataProp'],
-        onSuccess: () => {
-            esModalTipoRegionVisible.value = false;
-            filterText.value = '';
-            nextTick(() => {
-                if (treeRef.value) {
-                    treeRef.value.filter('');
-                    const nodes = treeRef.value.store.nodesMap;
-                    for (let key in nodes) {
-                        nodes[key].expanded = false;
-                    }
-                }
-                expandedTipoRegionKeys.value = [];
-                if (tiposRegionTreeRef.value) {
-                    const nodesLeft = tiposRegionTreeRef.value.store.nodesMap;
-                    for (let key in nodesLeft) {
-                        nodesLeft[key].expanded = false;
-                    }
-                }
-                selectedNode.value = null;
-                if (treeRef.value) treeRef.value.setCurrentKey(null);
-            });
+const cerrarModalTipoRegion = async () => {
+    esModalTipoRegionVisible.value = false;
+    filterText.value = '';
+    await recargarDatosArbol(() => {
+        if (treeRef.value) {
+            treeRef.value.filter('');
+            const nodes = treeRef.value.store.nodesMap;
+            for (let key in nodes) {
+                nodes[key].expanded = false;
+            }
+            treeRef.value.setCurrentKey(null);
         }
+        expandedTipoRegionKeys.value = [];
+        if (tiposRegionTreeRef.value) {
+            const nodesLeft = tiposRegionTreeRef.value.store.nodesMap;
+            for (let key in nodesLeft) {
+                nodesLeft[key].expanded = false;
+            }
+        }
+        selectedNode.value = null;
     });
 };
 
@@ -750,6 +876,31 @@ const mostrarNotificacion = (titulo, mensaje, tipo) => {
     notificacionVisible.value = true;
 };
 
+const recargarDatosArbol = async (despuesDeRecargar) => {
+    if (props.modal) {
+        try {
+            const resp = await axios.get('/carga-regiones');
+            if (resp.status === 200) {
+                localTreeData.value = JSON.parse(JSON.stringify(resp.data.treeData || []));
+                tiposRegionTreeData.value = JSON.parse(JSON.stringify(resp.data.tiposDeRegionTree || []));
+                listaTiposDeRegion.value = resp.data.todosLosTiposDeRegion || [];
+                treeKey.value++;
+                await nextTick();
+                if (despuesDeRecargar) await despuesDeRecargar();
+            }
+        } catch (error) {
+            console.error("Error al recargar regiones en modal:", error);
+        }
+    } else {
+        router.reload({
+            only: ['treeDataProp'],
+            onSuccess: async () => {
+                await nextTick();
+                if (despuesDeRecargar) await despuesDeRecargar();
+            }
+        });
+    }
+};
 
 
 const guardarDesdeModal = async () => {
@@ -758,7 +909,7 @@ const guardarDesdeModal = async () => {
     try {
         await formModalRef.value.validate();
     } catch (error) {
-        return; 
+        return;
     }
 
     const nombreNuevo = (formModal.value.NombreRegion || "").trim().toUpperCase();
@@ -770,8 +921,6 @@ const guardarDesdeModal = async () => {
             idPadreFinal = selectedNode.value.IdRegionAsc || 0;
         } else if (opcionNivel.value === "inferior" && selectedNode.value) {
             idPadreFinal = selectedNode.value.IdRegion;
-        } else {
-            idPadreFinal = 0; 
         }
     } else {
         idPadreFinal = nodoEnModal.value.IdRegionAsc || 0;
@@ -779,7 +928,7 @@ const guardarDesdeModal = async () => {
 
     let listaHermanos = [];
     if (idPadreFinal === 0) {
-        listaHermanos = localTreeData.value; 
+        listaHermanos = localTreeData.value;
     } else {
         const nodoPadre = findNodeById(localTreeData.value, idPadreFinal);
         listaHermanos = nodoPadre?.children || [];
@@ -796,18 +945,102 @@ const guardarDesdeModal = async () => {
     if (duplicado) {
         nodoDuplicadoParaSeleccionar.value = duplicado;
 
-        cerrarModalOperacion(); 
+        cerrarModalOperacion();
 
         const mensajeAviso = nombreNuevo === 'ND'
             ? `La región ingresada ya existe en este nivel.`
             : `La región ingresada ya existe en este nivel.`;
-            
+
 
         mostrarNotificacion("Aviso", mensajeAviso, "warning");
         return;
     }
 
-    const onSuccess = () => {
+    const nodoPendienteParaSeleccionar = ref(null);
+
+    const seleccionarNodoPendiente = async () => {
+        const pendiente = nodoPendienteParaSeleccionar.value;
+        if (!pendiente) return;
+        nodoPendienteParaSeleccionar.value = null;
+
+        let nodoEncontrado = null;
+
+        if (pendiente.id) {
+            nodoEncontrado = findNodeById(localTreeData.value, pendiente.id);
+        }
+
+        if (!nodoEncontrado) {
+            const idPadre = pendiente.idPadreReal ?? pendiente.idPadre;
+            let listaHermanos = [];
+            if (!idPadre || idPadre === 0) {
+                listaHermanos = localTreeData.value;
+            } else {
+                const nodoPadre = findNodeById(localTreeData.value, idPadre);
+                listaHermanos = nodoPadre?.children || [];
+            }
+
+            nodoEncontrado = listaHermanos.find(n =>
+                (n.NombreRegion || "").trim().toUpperCase() === pendiente.nombre &&
+                Number(n.IdTipoRegion) === Number(pendiente.idTipoRegion)
+            );
+        }
+
+        if (!nodoEncontrado) return;
+
+        if (selectedTipoRegionNode.value?.IdTipoRegion !== nodoEncontrado.IdTipoRegion) {
+            const nodoTipo = findNodeInTipoRegionTree(tiposRegionTreeData.value, nodoEncontrado.IdTipoRegion);
+            if (nodoTipo) {
+                selectedTipoRegionNode.value = nodoTipo;
+                activePathIds.value = findPathInTree(tiposRegionTreeData.value, nodoTipo.IdTipoRegion) || [];
+            }
+        }
+
+        filterText.value = '';
+        await nextTick();
+
+        setTimeout(() => {
+            if (selectedTipoRegionNode.value) {
+                tiposRegionTreeRef.value?.setCurrentKey(selectedTipoRegionNode.value.IdTipoRegion);
+            }
+
+            const tree = treeRef.value;
+            if (!tree) return;
+
+            const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
+            if (nodeInTree) {
+                let p = nodeInTree.parent;
+                while (p && p.level > 0) {
+                    p.expanded = true;
+                    p = p.parent;
+                }
+                selectedNode.value = nodeInTree.data;
+                tree.setCurrentKey(nodoEncontrado.IdRegion);
+            } else {
+                selectedNode.value = nodoEncontrado;
+                tree.setCurrentKey(nodoEncontrado.IdRegion);
+            }
+
+            setTimeout(() => {
+                const el = document.getElementById('region-node-' + nodoEncontrado.IdRegion);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 100);
+        }, 150);
+    };
+
+    const onSuccess = (page) => {
+        const nuevoId = modoActual === 'editar'
+            ? nodoEnModal.value.IdRegion
+            : (page?.props?.flash?.newNodeId || null);
+
+        nodoPendienteParaSeleccionar.value = {
+            id: nuevoId,
+            nombre: nombreNuevo,
+            idTipoRegion: tipoRegionActual,
+            idPadre: idPadreFinal
+        };
+
         cerrarModalOperacion();
         const titulo = modoActual === 'editar' ? "Modificación" : "Ingreso";
         const mensaje = modoActual === 'editar'
@@ -815,8 +1048,10 @@ const guardarDesdeModal = async () => {
             : "La región ha sido ingresada con éxito.";
 
         mostrarNotificacion(titulo, mensaje, "success");
-        router.reload({ only: ['treeDataProp'] }); 
+
+        recargarDatosArbol(seleccionarNodoPendiente);
     };
+
 
     const onError = (errors) => {
         mostrarNotificacion("Error", Object.values(errors).flat().join("\n"), "error");
@@ -882,30 +1117,23 @@ const proceedWithDeletion = (nodeId, nombre) => {
         preserveScroll: true,
         onSuccess: () => {
             mostrarNotificacion("Eliminación", `La región ha sido eliminada correctamente.`, "success");
-            router.reload({
-                only: ['treeDataProp'],
-                onSuccess: () => {
-                    nextTick(() => {
-                        if (idPadre) {
-                            const nodoPadre = findNodeById(localTreeData.value, idPadre);
-                            if (nodoPadre) {
-                                selectedNode.value = nodoPadre;
-                                treeRef.value?.setCurrentKey(idPadre);
-                                const el = document.getElementById('region-node-' + idPadre);
-                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                        } else {
-                            if (filteredRegionsTree.value && filteredRegionsTree.value.length > 0) {
-                                const primerNodo = filteredRegionsTree.value[0];
-                                selectedNode.value = primerNodo;
-                                treeRef.value?.setCurrentKey(primerNodo.IdRegion);
-                                const el = document.getElementById('region-node-' + primerNodo.IdRegion);
-                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            } else {
-                                selectedNode.value = null;
-                            }
-                        }
-                    });
+            recargarDatosArbol(() => {
+                if (idPadre) {
+                    const nodoPadre = findNodeById(localTreeData.value, idPadre);
+                    if (nodoPadre) {
+                        selectedNode.value = nodoPadre;
+                        treeRef.value?.setCurrentKey(idPadre);
+                        const el = document.getElementById('region-node-' + idPadre);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else if (filteredRegionsTree.value && filteredRegionsTree.value.length > 0) {
+                    const primerNodo = filteredRegionsTree.value[0];
+                    selectedNode.value = primerNodo;
+                    treeRef.value?.setCurrentKey(primerNodo.IdRegion);
+                    const el = document.getElementById('region-node-' + primerNodo.IdRegion);
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    selectedNode.value = null;
                 }
             });
         },
@@ -958,9 +1186,12 @@ const proceedWithDeletion = (nodeId, nombre) => {
                         <span class="details-header-title"></span>
                         <div class="right-header-content">
                             <div class="action-group">
+
+                                <BotonTraspaso v-if="modal && hasPermisos(moduloSocat, 'Altas')" @traspasa="onTraspasarRegion" />
+
                                 <el-tooltip class="item" effect="dark" content="Ingresar">
                                     <el-button type="primary" circle @click="intentarAbrirModalInsertar"
-                                        :disabled="botonNuevoDeshabilitado" title="Nuevo">
+                                        :disabled="botonNuevoDeshabilitado" title="Nuevo" v-if="hasPermisos(moduloSocat, 'Altas')">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                             fill="currentColor" class="bi bi-box-arrow-in-down" viewBox="0 0 16 16">
                                             <path fill-rule="evenodd"
@@ -973,7 +1204,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
 
                                 <el-tooltip class="item" effect="dark" content="Modificar">
                                     <el-button type="success" circle @click="intentarAbrirModalEditar"
-                                        :disabled="botonEditarDeshabilitado" title="Nuevo">
+                                        :disabled="botonEditarDeshabilitado" title="Nuevo" v-if="hasPermisos(moduloSocat, 'Cambios')">
                                         <el-icon>
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
                                                 <path fill="currentColor"
@@ -986,7 +1217,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
 
                                 <el-tooltip class="item" effect="dark" content="Eliminar">
                                     <el-button type="danger" circle @click="intentarAbrirModalEliminar"
-                                        :disabled="botonEliminarDeshabilitado" title="Nuevo">
+                                        :disabled="botonEliminarDeshabilitado" title="Nuevo" v-if="hasPermisos(moduloSocat, 'Bajas')">
                                         <el-icon>
                                             <el-icon>
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
@@ -1170,10 +1401,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
 }
 
 .dialog-body-container {
-    background-color: #f3f3f3;
-    padding: 20px 24px;
     border: 3px;
-    text-align: left;
     border-radius: 10px;
     background-color: #ffffff;
     padding: 20px 24px;
@@ -1250,6 +1478,20 @@ const proceedWithDeletion = (nodeId, nombre) => {
 
 :deep(.el-tree-node.is-current:hover > .el-tree-node__content) {
     background-color: #c9eec9 !important;
+}
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 </style>

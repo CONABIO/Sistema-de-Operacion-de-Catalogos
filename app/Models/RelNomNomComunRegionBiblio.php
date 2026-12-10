@@ -8,7 +8,7 @@ use App\Models\Traits\HasCompositePrimaryKey;
 
 class RelNomNomComunRegionBiblio extends Model
 {
-    use HasFactory;
+    use HasFactory, HasCompositePrimaryKey;
 
     protected $connection = 'catcentral';// Conexión a 'catalogocentralizado'
 
@@ -20,4 +20,7 @@ class RelNomNomComunRegionBiblio extends Model
 
     //Se asigna el nombre del campo llave primaria
     protected $primaryKey = ['IdNomComun','IdNombre','IdRegion','IdBibliografia'];
+
+    //Se asignan los campos que podran ser actualizados 
+    protected $guarded = [];
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class RegionController extends Controller
 {
-    /*Juan Carlos Mora 10/06/2026 
+    /*Juan Carlos Mora 10/06/2026
     Se modifica la funcion para que funcione por medio de axios y inertia en la carga de datos*/
     public function index()
     {
@@ -48,7 +48,7 @@ class RegionController extends Controller
     public function cargaRegiones() {
         return response()->json($this->cargaInicio());
     }
-              
+
      /*Juan Carlos Mora 10/06/2026*/
 
     private function buildRegionTree(array $elements): array
@@ -77,7 +77,9 @@ class RegionController extends Controller
 
     private function buildTipoRegionTree(Collection $nodes): array
     {
-        if ($nodes->isEmpty()) return [];
+        if ($nodes->isEmpty()){
+            return [];
+        }
         $tree = [];
         $nodeMap = [];
         foreach ($nodes as $node) {
@@ -155,7 +157,7 @@ class RegionController extends Controller
                 'IdTipoRegion' => $validatedData['IdTipoRegion'],
                 'ClaveRegion' => $validatedData['ClaveRegion'],
                 'Abreviado' => $validatedData['Abreviado'],
-                'IdRegionAsc' => $idPadreFinal ?? 1, 
+                'IdRegionAsc' => $idPadreFinal ?? 1,
                 'DatoActivo' => 1,
                 'FechaCaptura' => now(),
             ]);
@@ -167,7 +169,7 @@ class RegionController extends Controller
             }
         });
 
-        return redirect()->route('regiones.index')->with('success', 'Región creada correctamente.');
+        return back()->with('success', 'Región creada correctamente.');
     }
 
 
@@ -180,20 +182,86 @@ class RegionController extends Controller
             'Abreviado' => 'nullable|string|max:255',
         ]);
         $region->update($validatedData);
-        return redirect()->route('regiones.index')->with('success', 'Región actualizada.');
+        return back()->with('success', 'Región actualizada.');
     }
 
 
     public function destroy(Region $region)
     {
-        $tieneHijosInternos = Region::where('IdRegionAsc', $region->IdRegion)
-            ->where('IdRegion', '!=', $region->IdRegion)
-            ->exists();
-        if ($tieneHijosInternos) {
+        $id = $region->IdRegion;
+        $nombre = strtoupper(trim($region->NombreRegion ?? ''));
+
+        if (in_array($nombre, ['MÉXICO', 'MEXICO', 'ND', 'MEXICO/ND/ND'])) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'message' => 'No se puede eliminar porque tiene sub-regiones dependientes.'
+                'message' => 'La región seleccionada es parte de la información protegida del sistema y no puede ser eliminada.'
             ]);
         }
+
+        $tieneHijosInternos = Region::where('IdRegionAsc', $id)
+            ->where('IdRegion', '!=', $id)
+            ->exists();
+
+        if ($tieneHijosInternos) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'message' => 'No es posible eliminar esta región porque tiene sub-regiones que dependen de ella.'
+            ]);
+        }
+
+        $conn = 'catcentral';
+        $schema = DB::connection($conn)->getSchemaBuilder();
+
+        if ($schema->hasTable('RelNombreRegion')) {
+            $enNombreRegion = DB::connection($conn)->table('RelNombreRegion')
+                ->where('IdRegion', $id)
+                ->exists();
+
+            if ($enNombreRegion) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'message' => 'No es posible eliminar la región seleccionada porque está asignada a la distribución de especies taxonómicas.'
+                ]);
+            }
+        }
+
+        if ($schema->hasTable('RelNombreCatalogoRegion')) {
+            $enCatRegion = DB::connection($conn)->table('RelNombreCatalogoRegion')
+                ->where('IdRegion', $id)
+                ->exists();
+
+            if ($enCatRegion) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'message' => 'No es posible eliminar la región seleccionada porque tiene características de taxones asociadas.'
+                ]);
+            }
+        }
+
+        $tablaNomComun = $schema->hasTable('RelNomNomComunRegion')
+            ? 'RelNomNomComunRegion'
+            : ($schema->hasTable('RelNomComunRegion') ? 'RelNomComunRegion' : null);
+
+        if ($tablaNomComun) {
+            $enNomComun = DB::connection($conn)->table($tablaNomComun)
+                ->where('IdRegion', $id)
+                ->exists();
+
+            if ($enNomComun) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'message' => 'No es posible eliminar la región seleccionada porque tiene nombres comunes asociados.'
+                ]);
+            }
+        }
+
+        if ($schema->hasTable('RelRegionSitio')) {
+            $enSitio = DB::connection($conn)->table('RelRegionSitio')
+                ->where('IdRegion', $id)
+                ->exists();
+
+            if ($enSitio) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'message' => 'No es posible eliminar la región seleccionada porque tiene sitios de colecta asociados.'
+                ]);
+            }
+        }
+
         if ($region->IdRegion == $region->IdRegionAsc) {
             $otroNodo = Region::where('IdRegion', '!=', $region->IdRegion)->first();
             if ($otroNodo) {
@@ -203,12 +271,13 @@ class RegionController extends Controller
                 DB::statement('SET FOREIGN_KEY_CHECKS=0');
             }
         }
+
         try {
             $region->delete();
         } catch (\Illuminate\Database\QueryException $e) {
-            if ($e->getCode() == "23000") {
+            if ($e->getCode() == "23000" || (isset($e->errorInfo[1]) && $e->errorInfo[1] == 1451)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'message' => 'No es posible eliminar la región seleccionada, ya que está asociada a un taxón.'
+                    'message' => 'No es posible eliminar la región seleccionada porque se encuentra asociada a otros registros en el sistema.'
                 ]);
             }
             throw $e;
@@ -216,6 +285,6 @@ class RegionController extends Controller
             DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
 
-        return redirect()->route('regiones.index')->with('success', 'Región eliminada correctamente.');
+        return back()->with('success', 'Región eliminada correctamente.');
     }
 }

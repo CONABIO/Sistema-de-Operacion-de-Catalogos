@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Helpers\Helpers;
 use App\Models\Nombre_Relacion;
 use App\Models\RelNombreAutor;
 use App\Models\RelacionBibliografia;
@@ -21,17 +22,19 @@ use App\Http\Requests\RequestActualizaNombreRel;
 use App\Http\Requests\RequestActualizaRelacionBiblio;
 use App\Http\Requests\RequestEliminaRelacionBiblio;
 use App\Http\Requests\RequestActualizaBasSin;
-use App\Http\Requests\RequestAltaRelacionBiblio;
 use Exception;
 
 
 class RelNombresController extends Controller
 {
+    private const ESTADO_VALIDO = 'Válido';
+    private const ESTADO_CORRECTO = 'Correcto';
+    private const MENSAJE_ERROR = 'Error al eliminar la relación.';
+
     public function cargaRelaciones(Request $request){
         
         $relaciones = Nombre::cargaRelaciones($request->taxAct)
                             ->get();  
-        
         $relaciones = $relaciones->map(function ($relacion){
             $bibliografia = RelacionBibliografia::bibliografiaRelacion(
                 $relacion['RelIdNom'],
@@ -63,7 +66,7 @@ class RelNombresController extends Controller
 
                 $estatus = $data['params']['taxonAct']['estatus'];
                 
-                if($estatus === 'Válido' || $estatus === 'Correcto'){
+                if($estatus === self::ESTADO_VALIDO || $estatus === self::ESTADO_CORRECTO){
                     $idNombre = $data['params']['taxonAct']['id'];
                     $idNombreRel = $data['params']['taxonActRel']['id'];
                 }else{
@@ -87,7 +90,7 @@ class RelNombresController extends Controller
 
                 $estatus = $data['params']['taxonAct']['estatus'];
                 
-                if($estatus === 'Válido' || $estatus === 'Correcto'){
+                if($estatus === self::ESTADO_VALIDO || $estatus === self::ESTADO_CORRECTO){
                     $idNombre = $data['params']['taxonAct']['id'];
                     $idNombreRel = $data['params']['taxonActRel']['id'];
                 }else{
@@ -160,6 +163,8 @@ class RelNombresController extends Controller
                 $idNombreRel =  $data['params']['taxonActRel']['id'];
 
                 break;
+            default:
+                break;
         }
         
 
@@ -205,20 +210,20 @@ class RelNombresController extends Controller
                 default:
                     if($relacion->IdNivel2 === 0)
                     {
-                        $status = "Correcto";
+                        $status = self::ESTADO_CORRECTO;
                     }else{
-                        $status = "Válido";
+                        $status = self::ESTADO_VALIDO;
                     }
                 break;
             }
 
             if($relacion->Biblio > 0)
             {
-                $biblio = '/storage/images/Libro_Verde.svg';
+                $biblio = Helpers::IMG_LIBRO_VERDE;
             }
             else
             {
-                $biblio = '/storage/images/Libro_Rojo.svg';
+                $biblio = Helpers::IMG_LIBRO_ROJO;
             }
             
             $newRel = [ 'TipoRelacion' => [ 'idTipoRel' => $relacion->IdTipoRelacion,
@@ -232,7 +237,8 @@ class RelNombresController extends Controller
                         'idNombre' => $relacion->IdNombre, 
                         'Nombrecompleto' => ['texto' => $relacion->NombreCompleto." ".$relacion->NombreAutoridad." - ".$status." - ".$relacion->SistClasCatDicc,
                                                'url' => $relacion->CategIcono,
-                                               'estatus' => $status],
+                                               'estatus' => $status,
+                                               'nomCat' => $relacion->NombreCategoria],
                         'Biblio' => ['texto' => '',
                                        'url' => $biblio,
                                        'contBiblio' => $relacion->Biblio],
@@ -281,7 +287,7 @@ class RelNombresController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return response()->json(['error' => 'Error al eliminar la relación.'], 500);
+            return response()->json(['error' => self::MENSAJE_ERROR], 500);
         }        
     }
 
@@ -323,7 +329,7 @@ class RelNombresController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return response()->json(['error' => 'Error al eliminar la relación.'], 500);
+            return response()->json(['error' => self::MENSAJE_ERROR], 500);
         }      
     }
 
@@ -364,7 +370,7 @@ class RelNombresController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return response()->json(['error' => 'Error al eliminar la relación.'], 500);
+            return response()->json(['error' => self::MENSAJE_ERROR], 500);
         }      
     }
 
@@ -405,38 +411,60 @@ class RelNombresController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return response()->json(['error' => 'Error al eliminar la relación.'], 500);
+            return response()->json(['error' => self::MENSAJE_ERROR], 500);
         }      
     }
 
-    public function altaRelacionesBiblio(RequestAltaRelacionBiblio $request){
+    public function altaRelacionesBiblio(Request $request){
 
-        Log::info("Llegue al controlador para alta de bibliografia en las relaciones");
-        
         $data = $request->all();
+        Log::info("Esto es lo que manda en el request");
+        Log::info($data);
 
-        $idNombre = $data['data']['relCompleta']['relIdNombre'];
-        $idNombreRel = $data['data']['relCompleta']['relIdNombreRel'];
-        $idTipoRel = $data['data']['relCompleta']['tipoRel'];
-        $idsBiblio = $data['data']['biblioRel'];
-        $taxAct = $data['data']['taxAct'];
-
+        $idsBiblio = $data['data']['biblioRel'];        
+        
         try{
             DB::beginTransaction();
 
-            foreach($idsBiblio as $clave => $valor){
+            $relaciones = $data['data']['relCompleta'];
 
-                $rel = RelacionBibliografia::create([
-                    'IdNombre' => $idNombre,
-                    'IdNombreRel' => $idNombreRel,
-                    'IdTipoRelacion' => $idTipoRel,
-                    'IdBibliografia' => $valor
-                ]);
+            foreach($relaciones as $val => $relacion){
+                
+                foreach($idsBiblio as $clave => $valor){
+                    
+
+                    $existe = RelacionBibliografia::where('IdNombre', $relacion['relIdNombre'])
+                                                  ->where('IdNombreRel', $relacion['relIdNombreRel'])
+                                                  ->where('IdTipoRelacion', $relacion['tipoRel'])
+                                                  ->where('IdBibliografia', $valor['id'])
+                                                  ->exists();
+
+                    if(!$existe){
+                        $rel = RelacionBibliografia::create([
+                            'IdNombre' => $relacion['relIdNombre'],
+                            'IdNombreRel' => $relacion['relIdNombreRel'],
+                            'IdTipoRelacion' => $relacion['tipoRel'],
+                            'IdBibliografia' => $valor['id'],
+                            'Observaciones' => $valor['observacionRel']
+                        ]);
+                    }else{
+                            $obsNueva = trim($valor['observacionRel'] ?? '');
+                            $obsAct = trim($existe->Observaciones ?? '');
+
+                            if($obsNueva !== ''){
+                                $existe -> Observaciones = $obsAct === ''
+                                    ? $obsNueva
+                                    : $obsAct . '; ' . $obsNueva;
+
+                                $existe->save();
+                        }               
+                    }
+                }
             }
-           
+
             DB::commit();
 
-            $relaciones = Nombre::cargaRelaciones($taxAct)
+            $relaciones = Nombre::cargaRelaciones($data['data']['taxAct'])
                             ->get();  
 
             $relaciones = $relaciones->map(function ($relacion){
@@ -498,7 +526,7 @@ class RelNombresController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return response()->json(['error' => 'Error al eliminar la relación.'], 500);
+            return response()->json(['error' => self::MENSAJE_ERROR], 500);
         }      
     }
 }

@@ -46,6 +46,8 @@
                                         :mostrarEditar = "false"
                                         :mostrarBorrar = "false"
                                         :mostrarSalir = "false"
+                                        :mostrarSeleccionable = "true"
+                                        @selection-change="handleSelectionChange"
                                         @row-click = "manejaClick">
                                         <template #expand-column>
                                             <el-table-column type="expand">
@@ -76,6 +78,7 @@
                                         :total-items="bibliografiaRel.length"
                                         :highlight-current-row = "true"
                                         :origen = "true"
+                                        :moduloSocat = "'RelNombreNomenclaturaBiblio'"
                                         :alturaTabla = 195
                                         :itemsPerPage = 3
                                         :mostrarAcci = "true"
@@ -114,14 +117,11 @@
                                     </span>
                                     <el-input  :rows="2"
                                             type="textarea"
-                                            placeholder="Observaciones"
+                                            placeholder="Cita completa"
                                             :disable = true
                                             v-model="citaCompleta">
                                     </el-input>
                                 </div>
-                                <!--/el-card-->
-                                <!--el-card class="table-panel"-->
-                                
                                     <div style="display: flex; flex-direction: column; margin-bottom: 10px;">
                                         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                                             <span style="font-size: 18px; font-weight: bold;">
@@ -134,7 +134,8 @@
                                                     v-model="observacionRel">
                                             </el-input>
                                             <GuardarButton :habilitar = "habObservaciones" @click="Guardar"
-                                                style="flex-shrink: 0; min-width: max-content;"/>
+                                                style="flex-shrink: 0; min-width: max-content; " 
+                                                v-if="hasPermisos('RelNombreNomenclaturaBiblio', 'Cambios')"/>
                                         </div>
                                     </div>
                                 <!--/el-card-->
@@ -169,6 +170,9 @@
     import Bibliografia from '@/Pages/Socat/Bibliografia/CuerpoBibliografia.vue';
     import DialogForm from '@/Components/Biotica/DialogGeneral.vue';
     import GuardarButton from '@/Components/Biotica/GuardarButton.vue';
+    import usePermisos from '@/composables/usePermisos';
+
+    const { permisos } = usePermisos();
 
     // Props del componente
     const props = defineProps({
@@ -223,13 +227,25 @@
         notificacionVisible.value = false;
     };
 
+    const hasPermisos = (etiqueta, modulo) => {
+        const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+
+        return permiso[modulo];
+    };    
+
+    const handleSelectionChange = (seleccionados) => {
+
+        relacionAct.value = seleccionados;
+
+    };
+
     const manejaClick = (row) => {        
         tipRelacion.value = row.TipoRelacion.texto;
         taxonRelacionado.value = row.Nombrecompleto.texto; 
         bibliografiaRel.value = row.bibliografia;
         observacionRel.value = row.bibliografia.ObsRelBiblio;
         habObservaciones.value = true;
-        relacionAct.value = row.TipoRelacion.relCompleta;
+        //relacionAct.value = row.TipoRelacion.relCompleta;
         habNuevaBiblio.value = true;
     }
 
@@ -240,9 +256,13 @@
 
     const crear = () => {
 
-        if(taxonRelacionado.value != ""){
+        if(relacionAct.value.length > 0){
 
-            idsBiblioActuales.value = bibliografiaRel.value.map(item => item.IdBibliografia);
+            if(relacionAct.value.length === 1){
+                idsBiblioActuales.value = bibliografiaRel.value.map(item => item.IdBibliografia);
+            }else{
+                idsBiblioActuales.value = [];
+            }
 
             dialogFormVisibleBiblio.value = true;
         }
@@ -252,6 +272,7 @@
     };
 
     const cerrarRelBiblio = async (datos) =>{
+        let biblioSelecc;
 
         const loading = ElLoading.service({
             lock: true,
@@ -261,19 +282,21 @@
         });
 
         dialogFormVisibleBiblio.value = false;
+
+        biblioSelecc = relacionAct.value.map(item => item.TipoRelacion.relCompleta);
+        console.log("Que tiene relacionAct: ", biblioSelecc);
         if(datos.length > 0){
             try
             {
-                const response = await axios.post('/alta-RelacionesBiblio', { data: {relCompleta: relacionAct.value, 
-                                                                                    biblioRel: datos,
-                                                                                    taxAct: props.taxonAct.id}});
+                const response = await axios.post('/alta-RelacionesBiblio', { data: {relCompleta: biblioSelecc, 
+                                                                                     biblioRel: datos,
+                                                                                     taxAct: props.taxonAct.id}});
 
                 tablaRelaciones.value = response.data;
                 bibliografiaRel.value = [];
                                                                                     
             } catch (error) {
                 mostrarNotificacionError('Aviso', error.response.data.message, 'error');
-                console.log("Error 422:", error.response.data.message);
             }
         }
         loading.close();
@@ -415,7 +438,7 @@
 
 
 </script>
-<style scope>
+<style scoped>
     .box-card {
         width: 100%;
         max-width: 100%;

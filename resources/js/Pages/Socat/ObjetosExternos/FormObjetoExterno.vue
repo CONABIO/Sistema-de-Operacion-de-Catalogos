@@ -108,8 +108,7 @@ const cargarTiposArchivo = async () => {
         const response = await axios.get('/api/mimes');
         opcionesTipoArchivo.value = response.data;
     } catch (error) {
-        console.error("Error al cargar los tipos de archivo:", error);
-        ElMessage.error('No se pudieron cargar los tipos de archivo.');
+
     }
 };
 
@@ -163,7 +162,7 @@ watch(selectedOption, (newVal) => {
 });
 
 watch(() => form.value.UrlExterna, (newUrl) => {
-    if (newUrl && selectedOption.value === 'webPage' && props.accion === 'crear') {
+    if (newUrl && selectedOption.value === 'webPage') {
         try {
             let urlToParse = newUrl;
             if (!/^https?:\/\//i.test(newUrl)) {
@@ -198,11 +197,17 @@ watch(() => form.value.UrlExterna, (newUrl) => {
     }
 });
 
+
+watch(dialogVisible, (newVal) => {
+    if (!newVal && props.visible) {
+        emit('cerrar');
+    }
+});
+
 const intentarGuardar = async () => {
     if (!formRef.value) return;
     try {
         await formRef.value.validate();
-        console.log("Formulario válido, enviando...");
         const datosParaEnviar = {
             ...form.value,
             IdObjetoExterno: props.accion === 'editar' ? props.objetoExternoEdit?.IdObjetoExterno : null,
@@ -219,7 +224,7 @@ const cerrarDialogo = () => {
 </script>
 
 <template>
-    <DialogGeneral v-model="dialogVisible" :bot-cerrar="true" :press-esc="true">
+    <DialogGeneral v-model="dialogVisible" :bot-cerrar="true" :press-esc="true" @close="cerrarDialogo">
         <div class="dialog-header">
             <h3>{{ dialogTitle }}</h3>
         </div>
@@ -263,7 +268,7 @@ const cerrarDialogo = () => {
                         <el-col :span="12">
                             <el-form-item label="Protocolo" prop="Protocolo">
                                 <el-select v-model="form.Protocolo" placeholder="Seleccione" style="width: 100%;"
-                                    :disabled="selectedOption === 'localFile'">
+                                    disabled>
                                     <el-option v-for="item in opcionesProtocolo" :key="item" :label="item"
                                         :value="item" />
                                 </el-select>
@@ -367,10 +372,7 @@ const cerrarDialogo = () => {
 }
 
 .header-form {
-    background-color: #f3f3f3;
-    padding: 20px 24px;
     border: 3px;
-    text-align: left;
     border-radius: 10px;
     background-color: #ffffff;
     padding: 20px 24px;
@@ -414,5 +416,19 @@ const cerrarDialogo = () => {
 .el-divider__text {
     font-weight: 600;
     color: #303133;
+}
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 </style>

@@ -155,7 +155,9 @@ class BibliografiaController extends Controller
     public function update(Request $request, $id)
     {
         $biblio = Bibliografia::find($id);
-        if (!$biblio) return response()->json(['message' => 'No encontrado'], 404);
+        if (!$biblio){
+                return response()->json(['message' => 'No encontrado'], 404);
+            }
         $existing = Bibliografia::where('Autor', $request->Autor)
             ->where('Anio', $request->Anio)
             ->where('TituloPublicacion', $request->TituloPublicacion)
@@ -186,7 +188,9 @@ class BibliografiaController extends Controller
         $sortOrder = $request->sortOrder ?? 'asc';
 
         $registroReferencia = Bibliografia::find($id);
-        if (!$registroReferencia) return response()->json(['page' => 1]);
+        if (!$registroReferencia){
+                return response()->json(['page' => 1]);
+            }
 
         $operador = (strtolower($sortOrder) === 'asc') ? '<' : '>';
 
@@ -203,57 +207,69 @@ class BibliografiaController extends Controller
         return response()->json(['page' => (int)$pagina]);
     }
 
-
-    public function destroy($id)
+public function destroy($id)
     {
         try {
             $conn = DB::connection('catcentral');
+            $schema = $conn->getSchemaBuilder();
 
-            if ($conn->table('RelacionBibliografia')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a una relación taxonómica.'], 400);
+            if ($schema->hasTable('RelacionBibliografia') && $conn->table('RelacionBibliografia')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está asociada a una relación taxonómica.'], 422);
             }
 
-            if ($conn->table('RelNombreBiblio')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a uno o más taxones.'], 400);
+            if ($schema->hasTable('RelNombreBiblio') && $conn->table('RelNombreBiblio')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está asociada a uno o más taxones.'], 422);
             }
 
-            if ($conn->table('RelBiblioGrupoSCAT')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a uno o más grupos taxonómicos.'], 400);
+            if ($schema->hasTable('RelNombreCatalogoBiblio') && $conn->table('RelNombreCatalogoBiblio')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está asociada a una o más características del taxón.'], 422);
             }
 
-            if ($conn->table('RelNombreCatalogoBiblio')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a una o más características del nombre.'], 400);
+            if ($schema->hasTable('RelNombreCatalogoRegionBiblio') && $conn->table('RelNombreCatalogoRegionBiblio')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está asociada a una o más características por región.'], 422);
             }
 
-            if ($conn->table('RelNombreCatalogoRegionBiblio')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a una o más característica(s)-región(es) del nombre.'], 400);
+            $tablaNomComun = $schema->hasTable('RelNomNomComunRegionBiblio')
+                ? 'RelNomNomComunRegionBiblio'
+                : ($schema->hasTable('RelNomComunRegionBiblio') ? 'RelNomComunRegionBiblio' : null);
+
+            if ($tablaNomComun && $conn->table($tablaNomComun)->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está asociada a uno o más nombres comunes.'], 422);
             }
 
-            if ($conn->table('RelNombreRegionBiblio')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a una o más regiones.'], 400);
+            if ($schema->hasTable('RelNombreRegionBiblio') && $conn->table('RelNombreRegionBiblio')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está asociada a una o más regiones.'], 422);
             }
 
-            if ($conn->table('RelNomNomComunRegionBiblio')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a uno o más nombres comunes .'], 400);
+            if ($schema->hasTable('RelObjetoExternoBiblio') && $conn->table('RelObjetoExternoBiblio')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque tiene objetos externos asociados.'], 422);
             }
 
-            if ($conn->table('RelObjetoExternoBiblio')->where('IdBibliografia', $id)->exists()) {
-                return response()->json(['message' => 'No se puede eliminar porque esta asociada a uno o más objetos externos.'], 400);
+            if ($schema->hasTable('RelBiblioGrupoSCAT') && $conn->table('RelBiblioGrupoSCAT')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque tiene grupos taxonómicos asociados.'], 422);
+            }
+
+            if ($schema->hasTable('RelEjemplarBiblio') && $conn->table('RelEjemplarBiblio')->where('IdBibliografia', $id)->exists()) {
+                return response()->json(['message' => 'No se puede eliminar porque está citando a uno o más ejemplares biológicos.'], 422);
+            }
+
+            $tablasEstudio = ['RelRegionEstudioCatEcolBiblio', 'RelRegionEstudioSitioCatEcolBiblio', 'RelEstudioCatEcolBiblio'];
+            foreach ($tablasEstudio as $tEst) {
+                if ($schema->hasTable($tEst) && $conn->table($tEst)->where('IdBibliografia', $id)->exists()) {
+                    return response()->json(['message' => 'No se puede eliminar porque está asociada a estudios ecológicos.'], 422);
+                }
             }
 
             $biblio = Bibliografia::where('IdBibliografia', $id)->firstOrFail();
             $biblio->delete();
 
-            return response()->json(['message' => 'Bibliografia eliminada con éxito'], 200);
+            return response()->json(['message' => 'Referencia bibliográfica eliminada con éxito.'], 200);
 
         } catch (\Exception $e) {
-            Log::error("Error deleting Bibliografia: {$e->getMessage()}");
+            Log::error("Error deleting Bibliografia ID {$id}: {$e->getMessage()}");
             return response()->json(['message' => 'Error al intentar eliminar: ' . $e->getMessage()], 500);
         }
     }
-
-
-
 
     public function getGruposTaxonomicos($bibliografiaId)
     {
@@ -444,7 +460,7 @@ class BibliografiaController extends Controller
     {
         $datosValidados = $request->validate([
             'IdBibliografia' => 'required|integer|exists:catcentral.Bibliografia,IdBibliografia',
-            'IdObjetoExterno' => 'required|integer|exists:catcentral.ObjetoExterno,IdObjetoExterno',
+            'IdObjetoExterno' => 'required|integer',
         ]);
 
         try {
@@ -457,6 +473,34 @@ class BibliografiaController extends Controller
         } catch (\Exception $e) {
             Log::error("Error en eliminarAsociacionObjeto: " . $e->getMessage());
             return response()->json(['message' => 'Error al eliminar la asociación del objeto.'], 500);
+        }
+    }
+
+    public function actualizarAsociacionObjeto(Request $request)
+    {
+        $datosValidados = $request->validate([
+            'IdBibliografia' => 'required|integer|exists:catcentral.Bibliografia,IdBibliografia',
+            'IdObjetoExterno' => 'required|integer',
+            'Observaciones' => 'nullable|string',
+        ]);
+
+        try {
+            $affectedRows = DB::connection('catcentral')->table('RelObjetoExternoBiblio')
+                ->where('IdBibliografia', $datosValidados['IdBibliografia'])
+                ->where('IdObjetoExterno', $datosValidados['IdObjetoExterno'])
+                ->update([
+                    'Observaciones' => $datosValidados['Observaciones'],
+                    'FechaModificacion' => now(),
+                ]);
+
+            if ($affectedRows === 0) {
+                return response()->json(['message' => 'No se encontró la asociación para actualizar.'], 404);
+            }
+
+            return response()->json(['message' => 'Observaciones actualizadas con éxito.'], 200);
+        } catch (\Exception $e) {
+            Log::error("Error en actualizarAsociacionObjeto: " . $e->getMessage());
+            return response()->json(['message' => 'Error al actualizar las observaciones del objeto asociado.'], 500);
         }
     }
 }

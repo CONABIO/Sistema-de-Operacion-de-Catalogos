@@ -26,7 +26,6 @@ const props = defineProps({
     });
 
 const cerrarDialogo = () => {
-    console.log("Esta es la funcion para cerrar el modal disparado desde la tabla")
     emit('cerrar');
 }
 
@@ -224,12 +223,12 @@ const eliminarNombreComun = (idNomComun) => {
             mostrarNotificacion("Eliminación", `El nombre común ha sido eliminado correctamente.`, "success");
         } catch (apiError) {
             console.error(apiError);
-            mostrarNotificacionError('Aviso', `El nombre común seleccionado no se puede eliminar. Este nombre común está asociado.`, 'warning');
+
+            mostrarNotificacionError('Aviso', apiError.response.data.message, 'warning');
         }
     };
 
     const cancelarEliminacion = () => { ElMessageBox.close(); };
-    const itemAEliminar = currentData.value.find(item => item.IdNomComun === idNomComun);
     const mensaje = `¿Está seguro de eliminar el nombre común seleccionado? Esta acción no se puede revertir.`;
 
     ElMessageBox({
@@ -249,6 +248,7 @@ const eliminarNombreComun = (idNomComun) => {
         ])
     }).catch(() => { });
 };
+
 </script>
 
 <template>
@@ -256,6 +256,7 @@ const eliminarNombreComun = (idNomComun) => {
         <div class="h-full flex flex-col">
             <TablaFiltrable ref="tablaRef" class="flex-grow"
                 :columnas="columnasDefinidas"
+                :moduloSocat="'MnuCatNomCom'"
                 v-model:datos="currentData"
                 :row-class-name="tableRowClassName"
                 :botCerrar = props.modal
@@ -348,10 +349,6 @@ const eliminarNombreComun = (idNomComun) => {
     margin-top: 35px;
 }
 
-.el-table .fila-seleccionada-verde {
-    background-color: #ddf6dd !important;
-}
-
 .el-table .fila-seleccionada-verde .cell,
 .el-table .fila-seleccionada-verde td {
   color: #007bff !important;
@@ -361,6 +358,7 @@ const eliminarNombreComun = (idNomComun) => {
 
 .el-table .fila-seleccionada-verde {
     --el-table-tr-bg-color: #ddf6dd !important;
+    background-color: #ddf6dd !important;
 }
 
 .el-table .fila-seleccionada-verde:hover>td.el-table__cell {

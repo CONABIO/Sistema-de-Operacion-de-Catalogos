@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CatalogoNombre;
 use App\Models\RelNombreCatalogo;
 use App\Models\Region;
+use App\Helpers\Helpers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -21,8 +22,8 @@ class CaracteristicasController extends Controller
     use OptimizaConsultasRegiones;
     use OptimizaConsultasCaracteristicas;
 
-    /*Esta es la modificacion agregada para que sea respuesta AJAX 
-        Juan Carlos Mora Morquecho 02/06/2026 
+    /*Esta es la modificacion agregada para que sea respuesta AJAX
+        Juan Carlos Mora Morquecho 02/06/2026
     Esta modificación es para cargar desde el modal la informacion y no depender del inertia */
 
     public function index(Request $request): InertiaResponse
@@ -33,8 +34,6 @@ class CaracteristicasController extends Controller
             'treeDataProp' => $data['treeDataProp'],
             'flatTreeDataProp' => $data['flatTreeDataProp'],
             'errors' => session('errors') ? session('errors')->getBag('default')->getMessages() : (object) [],
-
-
         ]);
     }
 
@@ -64,8 +63,12 @@ class CaracteristicasController extends Controller
     /////////////////////////////////////////////////////////////////
     public function cargaCaracteristicasTaxon($idNombre) {
     /*Aqui se va a cargar las categorias taxonomicas*/
-        //Log::info("Este es el id que llegua a buscar: " . $idNombre);
         $data = RelNombreCatalogo::caracteristicasTaxon($idNombre)->get();
+
+        if($data->isEmpty())
+        {
+            return;
+        }
 
         $idsRegiones = $data->pluck('IdRegion')->unique();
         $idsCaract = $data->pluck('IdCatNombre')->unique();
@@ -93,13 +96,13 @@ class CaracteristicasController extends Controller
             $primero = $registros->first();
 
             $biblio = $primero->contBiblio > 0
-                        ? '/storage/images/Libro_Verde.svg'
-                        : '/storage/images/Libro_Rojo.svg';
+                        ? Helpers::IMG_LIBRO_VERDE
+                        : Helpers::IMG_LIBRO_ROJO;
 
             $item = ['IdCatNombre' => $idCatNombre,
                     'Caracteristica' => $caractIndexadas[$idCatNombre]['caracteristica'] ?? '',
                     'BiblioCaract' => ['texto'=> '',
-                                       'url'=>$biblio], 
+                                       'url'=>$biblio],
                     'Regiones' => [],
                     'Observaciones' => $primero->RelNomCat,
                     ];
@@ -113,9 +116,9 @@ class CaracteristicasController extends Controller
                 }
 
                 $biblioReg = $registro->contBiblioRegion > 0
-                                ? '/storage/images/Libro_Verde.svg'
-                                : '/storage/images/Libro_Rojo.svg';
-                
+                                ? Helpers::IMG_LIBRO_VERDE
+                                : Helpers::IMG_LIBRO_ROJO;
+
                 $item['Regiones'][] = [
                         'IdRegion' => $registro->IdRegion,
                         'Region' => $regionesIndexadas[$registro->IdRegion]['Region'] ?? '',
@@ -134,37 +137,41 @@ class CaracteristicasController extends Controller
     }
 
     public function cargaRegionesNombre($idNombre){
-        
         $regNombre = Region::regionPorNombre($idNombre)->get();
         $regCaract = Region::regionPorCaract($idNombre)->get();
         $regNomComun = Region::regionPorNomComun($idNombre)->get();
 
-        $idsRegiones = collect($regNombre) -> pluck('IdRegion')
-             ->merge(collect($regCaract) -> pluck('IdRegion'))
-             ->merge(collect($regNomComun) -> pluck('IdRegion'))
-             ->unique()
-             ->values()
-             ->toArray();
-
-        $todosLosNodosRegiones = Region::orderBy('NombreRegion')
-                                       ->get()
-                                       ->keyBy('IdRegion')
-                                       ->all();
-
+        $idsRegiones = collect($regNombre)->pluck('IdRegion')
+            ->merge(collect($regCaract)->pluck('IdRegion'))
+            ->merge(collect($regNomComun)->pluck('IdRegion'))
+            ->unique()->values()->toArray();
+        $todosLosNodosRegiones = Region::orderBy('NombreRegion')->get()->keyBy('IdRegion')->all();
         $treeData = $this->buildRegionTreeBatch($todosLosNodosRegiones);
-
         $regionesIndexadas = $this->aplanadoAscendencia($treeData, $idsRegiones);
 
-        $regPorNombre = $this->mapeoRegiones($regNombre, $regionesIndexadas, 'nombre');
-
+        $regPorNombreMapped = $this->mapeoRegiones($regNombre, $regionesIndexadas, 'nombre');
         $regPorCarct = $this->mapeoRegiones($regCaract, $regionesIndexadas, 'caracteristica');
-
         $regPorNomCom = $this->mapeoRegiones($regNomComun, $regionesIndexadas, 'nomComun');
 
-        $todasLasRegiones = collect()
-                                ->concat($regPorNombre)
-                                ->concat($regPorCarct)
-                                ->concat($regPorNomCom);
+        $regPorNombre = collect($regPorNombreMapped)->map(function($item) use ($idNombre) {
+            $idTipoDist = $item['IdTipoDistribucion'] ?? ($item['TipoDistribucion']['id'] ?? null);
+
+            if ($idTipoDist) {
+                $tieneBiblio = \DB::connection('catcentral')->table('RelNombreRegionBiblio')
+                    ->where('IdNombre', $idNombre)
+                    ->where('IdRegion', $item['IdRegion'])
+                    ->where('IdTipoDistribucion', $idTipoDist)
+                    ->exists();
+
+                $item['Biblio'] = [
+                    'url' => $tieneBiblio ? Helpers::IMG_LIBRO_VERDE : Helpers::IMG_LIBRO_ROJO,
+                    'texto' => ''
+                ];
+            }
+            return $item;
+        });
+
+        $todasLasRegiones = collect()->concat($regPorNombre)->concat($regPorCarct)->concat($regPorNomCom);
 
         return response()->json([
             'regPorNombre' => $regPorNombre,
@@ -172,39 +179,36 @@ class CaracteristicasController extends Controller
             'regPorNomCom' => $regPorNomCom,
             'todas' => $todasLasRegiones,
         ]);
-    }
+}
 
-    private function mapeoRegiones($listaReg, $regIndexadas, $origenDatos){
-        $agrupado = $listaReg
-                ->groupBy('IdRegion')
-                ->map(function ($registro) use ($regIndexadas, $origenDatos){
-                    $valor = $registro->first();
-                    $biblio = $valor->Biblio > 0
-                                    ? '/storage/images/Libro_Verde.svg'
-                                    : '/storage/images/Libro_Rojo.svg';
-                    $tipDist = null;
+private function mapeoRegiones($listaReg, $regIndexadas, $origenDatos){
+    return $listaReg->map(function ($valor) use ($regIndexadas, $origenDatos){
+        $biblio = ($valor->Biblio > 0 || $valor->contBiblio > 0)
+                        ? Helpers::IMG_LIBRO_VERDE
+                        : Helpers::IMG_LIBRO_ROJO;
 
-                    if(isset($valor->IdTipoDistribucion)){
-                        $tipDist = ['id' => $valor->IdTipoDistribucion,
-                                    'descripcion' => $valor->TipoDist];
-                    }
+        $tipDist = null;
+        if(isset($valor->IdTipoDistribucion) || isset($valor->id_tipo)){
+            $tipDist = [
+                'id'    => $valor->IdTipoDistribucion ?? $valor->id_tipo,
+                'label' => $valor->TipoDist ?? $valor->descripcion ?? 'Sin tipo' // IMPORTANTE: 'label'
+            ];
+        }
 
-                    return [
-                        'IdRegion' => $valor->IdRegion, 
-                        'Region' => $regIndexadas[$valor->IdRegion]['Region'] ?? '',
-                        'TipoDistribucion' => $tipDist,
-                        'origen' => $origenDatos,
-                        'Biblio' => ['texto' => '',
-                                     'url' => $biblio]
-                    ];
-                })
-                -> values();
+        return [
+            'IdRegion' => $valor->IdRegion,
+            'Region'   => $regIndexadas[$valor->IdRegion]['Region'] ?? $valor->NombreRegion ?? 'Desconocida',
+            'TipoDistribucion' => $tipDist, // Debe coincidir con el 'prop' en Vue
+            'origen'           => $origenDatos,
+            'Observaciones'    => $valor->Observaciones ?? $valor->observaciones ?? '',
+            'Biblio'           => ['texto' => '', 'url' => $biblio]
+        ];
+    })->values();
+}
 
-        return $agrupado;
-    }
 
-    /*Esta es la modificacion agregada para que sea respuesta AJAX 
-        Juan Carlos Mora Morquecho 22/04/2026 
+    /*Esta es la modificacion agregada para que sea respuesta AJAX
+        Juan Carlos Mora Morquecho 22/04/2026
     Esta modificación es para cargar desde el modal la informacion y no depender del inertia */
 
     private function buildTreeOptimized(Collection $elements): array
@@ -271,27 +275,80 @@ class CaracteristicasController extends Controller
     {
         $nodo = CatalogoNombre::find($id);
         if (!$nodo) {
-            return response()->json(['error' => 'Característica no encontrada.'], 404);
+            return response()->json(['message' => 'Característica no encontrada.'], 404);
         }
+
         if ($nodo->tieneHijos()) {
             return response()->json([
-                'error' => 'No es posible eliminar el elemento seleccionado ya que tiene características subordinadas.'
+                'message' => 'No es posible eliminar el elemento seleccionado ya que tiene características subordinadas.'
             ], 409);
         }
+
+        $conn = 'catcentral';
+        $schema = \DB::connection($conn)->getSchemaBuilder();
+
+        if ($schema->hasTable('RelNombreCatalogoRegionBiblio')) {
+            $enRegionBiblio = \DB::connection($conn)->table('RelNombreCatalogoRegionBiblio')
+                ->where('IdCatNombre', $id)
+                ->exists();
+
+            if ($enRegionBiblio) {
+                return response()->json([
+                    'message' => 'No es posible eliminar la característica porque tiene referencias bibliográficas y regiones asociadas a taxones.'
+                ], 409);
+            }
+        }
+
+        if ($schema->hasTable('RelNombreCatalogoBiblio')) {
+            $enBiblio = \DB::connection($conn)->table('RelNombreCatalogoBiblio')
+                ->where('IdCatNombre', $id)
+                ->exists();
+
+            if ($enBiblio) {
+                return response()->json([
+                    'message' => 'No es posible eliminar la característica porque tiene citas bibliográficas asociadas a taxones.'
+                ], 409);
+            }
+        }
+
+        if ($schema->hasTable('RelNombreCatalogoRegion')) {
+            $enRegion = \DB::connection($conn)->table('RelNombreCatalogoRegion')
+                ->where('IdCatNombre', $id)
+                ->exists();
+
+            if ($enRegion) {
+                return response()->json([
+                    'message' => 'No es posible eliminar la característica porque está asignada a taxones por región.'
+                ], 409);
+            }
+        }
+
+        if ($schema->hasTable('RelNombreCatalogo')) {
+            $enTaxon = \DB::connection($conn)->table('RelNombreCatalogo')
+                ->where('IdCatNombre', $id)
+                ->exists();
+
+            if ($enTaxon) {
+                return response()->json([
+                    'message' => 'No es posible eliminar la característica seleccionada porque se encuentra asociada a un taxón.'
+                ], 409);
+            }
+        }
+
         try {
             $nodo->delete();
             return response()->json(['message' => 'Característica eliminada correctamente.'], 200);
         } catch (\Illuminate\Database\QueryException $e) {
             if ($e->getCode() == "23000" || str_contains($e->getMessage(), '1451')) {
                 return response()->json([
-                    'error' => 'No es posible eliminar la característica seleccionada porque se encuentra asociada a un taxón.'
-                ], 422); 
+                    'message' => 'No es posible eliminar la característica seleccionada porque se encuentra asociada a un taxón.'
+                ], 409);
             }
             Log::error("Error SQL al eliminar característica {$id}: " . $e->getMessage());
-            return response()->json(['error' => 'Ocurrió un error interno en el servidor.'], 500);
+            return response()->json(['message' => 'Ocurrió un error interno en el servidor.'], 500);
         } catch (\Exception $e) {
             Log::error("Error general al eliminar característica {$id}: " . $e->getMessage());
-            return response()->json(['error' => 'Ocurrió un error al intentar eliminar.'], 500);
+            return response()->json(['message' => 'Ocurrió un error al intentar eliminar.'], 500);
         }
     }
 
@@ -309,12 +366,11 @@ class CaracteristicasController extends Controller
                 'required',
                 'string',
                 'max:255',
-                // Regla de unicidad combinada: Descripción + IdAscendente
                 Rule::unique('catcentral.CatalogoNombre', 'Descripcion')
                     ->where(function ($query) use ($nodo) {
                         return $query->where('IdAscendente', $nodo->IdAscendente);
                     })
-                    ->ignore($nodo->IdCatNombre, 'IdCatNombre') // Ignorar este nodo
+                    ->ignore($nodo->IdCatNombre, 'IdCatNombre')
             ],
         ], [
             'Descripcion.required' => 'La descripción es obligatoria.',
@@ -340,7 +396,6 @@ class CaracteristicasController extends Controller
 
     public function store(Request $request)
     {
-        // 1. Validar antes de procesar cualquier dato
         $request->validate([
             'Descripcion' => [
                 'required',
@@ -373,7 +428,6 @@ class CaracteristicasController extends Controller
             $caracteristica->FechaCaptura = now();
             $caracteristica->save();
 
-            // Manejo de IDs adicionales
             if (!$caracteristica->IdOriginal && $caracteristica->IdCatNombre) {
                 $caracteristica->IdOriginal = $caracteristica->IdCatNombre;
                 $caracteristica->save();

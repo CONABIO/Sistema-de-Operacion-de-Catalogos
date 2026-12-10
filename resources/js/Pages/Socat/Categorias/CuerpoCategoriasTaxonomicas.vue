@@ -14,6 +14,10 @@ import { router, usePage } from "@inertiajs/vue3";
 import LayoutCuerpo from '@/Components/Biotica/LayoutCuerpo.vue';
 import CambiarIconoButton from "@/Components/Biotica/CambiarIconoButton.vue";
 import BotonSalir from '@/Components/Biotica/SalirButton.vue';
+import usePermisos from '@/composables/usePermisos';
+
+const { permisos } = usePermisos();
+const moduloSocat = ref('MnuCatCatTax');
 
 const treeRef = ref(null);
 const ICONO_POR_DEFECTO = '/storage/images/RERJvyv0qvxOR9of8BRobZjiodN2DK4euvMWNYkZ.png';
@@ -62,6 +66,12 @@ const seleccionarNodoAlInteractuar = (data) => {
   if (esModalVisible.value) return;
   selectedNode.value = data;
   treeRef.value?.setCurrentKey(data.IdCategoriaTaxonomica);
+};
+
+const hasPermisos = (etiqueta, modulo) => {
+    const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+
+    return permiso[modulo];
 };
 
 
@@ -134,7 +144,6 @@ const page = usePage();
 watch(() => page.props.flash?.newNodeId, (newId) => {
   if (newId) {
     pendingId.value = newId;
-    console.log("ID detectado para seleccionar:", newId);
   }
 }, { immediate: true });
 onMounted(() => {
@@ -156,7 +165,7 @@ const modalRules = {
       trigger: "blur"
     },
     {
-      pattern: /^(?!.*  ).+$/, 
+      pattern: /^(?!.*  ).+$/,
       message: "No se permite ingresar más de un espacio seguido.",
       trigger: ["blur", "change"],
     },
@@ -218,15 +227,14 @@ const guardarDesdeModal = async () => {
   let idPadreObjetivo = null;
   if (esEdicion) {
     idPadreObjetivo = nodoEnModal.value.IdAscendente;
-  } else {
-    if (opcionNivel.value === 'mismo') {
+  } else if (opcionNivel.value === 'mismo') {
       idPadreObjetivo = selectedNode.value ? selectedNode.value.IdAscendente : null;
     } else if (opcionNivel.value === 'inferior') {
       idPadreObjetivo = selectedNode.value ? selectedNode.value.IdCategoriaTaxonomica : null;
     } else {
       idPadreObjetivo = null;
     }
-  }
+
   const registroExistente = props.flatTreeDataProp.find(item => {
     const mismoNombre = item.NombreCategoriaTaxonomica.trim().toLowerCase() === nombreNormalizado;
     const mismoPadre = item.IdAscendente === idPadreObjetivo;
@@ -408,7 +416,7 @@ const handleEliminar = () => {
         }
         mostrarNotificacion("Eliminación", `La categoria taxonómica ha sido eliminada correctamente.`, "success");
       },
-      onError: (e) => {
+      onError: (errors) => {
         pendingId.value = null;
         nextTick(() => {
           if (treeRef.value) {
@@ -419,7 +427,11 @@ const handleEliminar = () => {
             }
           }
         });
-        mostrarNotificacionError("Aviso", "No se puede eliminar la categoría taxonómica porque tiene nombres asociados", "warning");
+        const mensajeError = errors.message
+          || Object.values(errors).flat()[0]
+          || "No se puede eliminar la categoría taxonómica.";
+
+        mostrarNotificacionError("Aviso", mensajeError, "warning");
       },
     });
     ElMessageBox.close();
@@ -551,7 +563,61 @@ const iconosSugeridos = [
   'carbon:volume-up', 'carbon:vpn', 'carbon:watson', 'carbon:wifi', 'carbon:workspace',
 ];
 
-const abrirModalIconos = () => {
+const svgsIconos = ref({});
+const ICONIFY_HOSTS = [
+  'https://api.iconify.design',
+  'https://api.simplesvg.com',
+  'https://api.unisvg.com',
+];
+
+const fetchIconifyJsonConRespaldo = async (path) => {
+  for (const host of ICONIFY_HOSTS) {
+    try {
+      const res = await fetch(`${host}${path}`);
+      if (res.ok) return await res.json();
+    } catch (e) {
+    }
+  }
+  return null;
+};
+
+const cargarSvgsPorLotes = async (iconNames) => {
+  const pendientes = iconNames.filter(name => !svgsIconos.value[name] && name.includes(':'));
+  if (pendientes.length === 0) return;
+
+  const porPrefijo = {};
+  for (const fullName of pendientes) {
+    const [prefix, name] = fullName.split(':');
+    if (!porPrefijo[prefix]) porPrefijo[prefix] = [];
+    porPrefijo[prefix].push(name);
+  }
+
+  const peticiones = [];
+  for (const [prefix, names] of Object.entries(porPrefijo)) {
+    for (let i = 0; i < names.length; i += 40) {
+      const chunk = names.slice(i, i + 40);
+      peticiones.push(
+        fetchIconifyJsonConRespaldo(`/${prefix}.json?icons=${chunk.join(',')}`).then(data => {
+          if (!data || !data.icons) return;
+          for (const name of chunk) {
+            const iconData = data.icons[name]
+              || (data.aliases?.[name]?.parent ? data.icons[data.aliases[name].parent] : null);
+            if (!iconData) continue;
+            const left = iconData.left ?? data.left ?? 0;
+            const top = iconData.top ?? data.top ?? 0;
+            const width = iconData.width ?? data.width ?? 16;
+            const height = iconData.height ?? data.height ?? 16;
+            svgsIconos.value[`${prefix}:${name}`] =
+              `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="${left} ${top} ${width} ${height}">${iconData.body}</svg>`;
+          }
+        })
+      );
+    }
+  }
+  await Promise.all(peticiones);
+};
+
+const abrirModalIconos = async () => {
   if (!selectedNode.value) return ElMessage.warning("Seleccione un nodo.");
   if (isCambiarIconoDeshabilitado.value) {
     return mostrarNotificacion("Error", "El ícono de esta categoría no puede ser modificado.", "error");
@@ -559,6 +625,12 @@ const abrirModalIconos = () => {
     esModalIconosVisible.value = true;
     listaIconosEncontrados.value = iconosSugeridos;
     terminoBusquedaIcono.value = '';
+    cargandoIconos.value = true;
+    try {
+      await cargarSvgsPorLotes(iconosSugeridos);
+    } finally {
+      cargandoIconos.value = false;
+    }
   }
 };
 
@@ -569,9 +641,11 @@ const cerrarModalIconos = () => { esModalIconosVisible.value = false; };
 
 const seleccionarIcono = async (iconName) => {
   try {
-    const response = await fetch(`https://api.iconify.design/${iconName}.svg?color=currentColor`);
-    if (!response.ok) throw new Error('No se pudo obtener el SVG del ícono.');
-    let svgContent = await response.text();
+    if (!svgsIconos.value[iconName]) {
+      await cargarSvgsPorLotes([iconName]);
+    }
+    const svgContent = svgsIconos.value[iconName];
+    if (!svgContent) throw new Error('No se pudo obtener el SVG del ícono.');
 
     const nodeId = selectedNode.value.IdCategoriaTaxonomica;
 
@@ -590,17 +664,21 @@ const seleccionarIcono = async (iconName) => {
 
 const onInputBusquedaIcono = () => {
   clearTimeout(debounceTimer);
+  if (terminoBusquedaIcono.value.trim() === '') {
+    listaIconosEncontrados.value = iconosSugeridos;
+    cargarSvgsPorLotes(iconosSugeridos);
+    return;
+  }
   debounceTimer = setTimeout(async () => {
     let term = terminoBusquedaIcono.value.trim().toLowerCase();
     if (term.length < 3) {
-      if (term === '') listaIconosEncontrados.value = iconosSugeridos;
       return;
     }
     cargandoIconos.value = true;
     try {
-      const res = await fetch(`https://api.iconify.design/search?query=${term}&limit=48`);
-      const data = await res.json();
-      listaIconosEncontrados.value = data.icons || [];
+      const data = await fetchIconifyJsonConRespaldo(`/search?query=${encodeURIComponent(term)}&limit=48`);
+      listaIconosEncontrados.value = data?.icons || [];
+      await cargarSvgsPorLotes(listaIconosEncontrados.value);
     } catch (error) { console.error("Error buscando iconos:", error); }
     finally { cargandoIconos.value = false; }
   }, 500);
@@ -661,13 +739,14 @@ const isCambiarIconoDeshabilitado = computed(() => {
           <div class="left-header-content"></div>
           <div class="right-header-content">
             <div class="action-group">
-              <NuevoButton @crear="abrirModalParaInsertar" toolPosicion="bottom" :disabled="esModalVisible" />
+              <NuevoButton @crear="abrirModalParaInsertar" toolPosicion="bottom" :disabled="esModalVisible"
+                  v-if="hasPermisos(moduloSocat, 'Altas')" />
               <EditarButton @editar="abrirModalParaEditar" toolPosicion="bottom"
-                :disabled="isAccionDependienteDeNodoDeshabilitada" />
+                :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Cambios')"/>
               <EliminarButton @eliminar="handleEliminar" toolPosicion="bottom"
-                :disabled="isAccionDependienteDeNodoDeshabilitada" />
+                :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Bajas')"/>
               <CambiarIconoButton @cambiar-icono="abrirModalIconos" toolPosicion="bottom"
-                :disabled="isCambiarIconoDeshabilitado" />
+                :disabled="isCambiarIconoDeshabilitado" v-if="hasPermisos(moduloSocat, 'Cambios')"/>
               <BotonSalir toolPosicion="bottom" />
             </div>
           </div>
@@ -746,7 +825,7 @@ const isCambiarIconoDeshabilitado = computed(() => {
         <div v-loading="cargandoIconos" class="icon-grid mt-4">
           <div v-for="iconName in listaIconosEncontrados" :key="iconName" class="icon-item"
             @click="seleccionarIcono(iconName)">
-            <img :src="`https://api.iconify.design/${iconName}.svg?color=currentColor`" />
+            <span v-if="svgsIconos[iconName]" v-html="svgsIconos[iconName]" class="icon-svg-preview"></span>
           </div>
         </div>
         <p v-if="!cargandoIconos && terminoBusquedaIcono.length >= 3 && listaIconosEncontrados.length === 0"
@@ -1002,6 +1081,14 @@ const isCambiarIconoDeshabilitado = computed(() => {
   transform: scale(1.1);
 }
 
+.icon-svg-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  line-height: 1;
+}
+
 .icon-section-title {
   margin-top: 20px;
   margin-bottom: 10px;
@@ -1009,5 +1096,19 @@ const isCambiarIconoDeshabilitado = computed(() => {
   font-weight: 600;
   color: #909399;
   text-align: left;
+}
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 </style>

@@ -166,14 +166,11 @@ const cerrarDialogo = () => {
 }
 
 .header {
-    background-color: #f3f3f3;
+    background-color: #ffffff;
     padding: 20px 24px;
     border: 3px;
     text-align: left;
     border-radius: 10px;
-    background-color: #ffffff;
-    padding: 20px 24px;
-    text-align: left;
     position: relative;
     z-index: 10;
     box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.08);
@@ -208,5 +205,19 @@ const cerrarDialogo = () => {
     gap: 30px;
     justify-content: flex-end;
     margin-bottom: 15px;
+}
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 </style>

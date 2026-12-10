@@ -101,9 +101,10 @@ class ObjetoExternoController extends Controller
         return response()->json(['data' => $objeto, 'message' => 'Ingresado correctamente'], 201);
     }
 
-    public function update(Request $request, $id)
+   public function update(Request $request, $id)
     {
-        $objeto = ObjetoExterno::findOrFail($id);
+        $objeto = ObjetoExterno::where('IdObjetoExterno', $id)->firstOrFail();
+
         $existing = ObjetoExterno::where(DB::raw('lower(COALESCE(NombreObjeto, ""))'), strtolower($request->NombreObjeto ?? ''))
             ->where(DB::raw('lower(COALESCE(NombreSitio, ""))'), strtolower($request->NombreSitio ?? ''))
             ->where('IdObjetoExterno', '!=', $id)
@@ -116,13 +117,38 @@ class ObjetoExternoController extends Controller
                 'idExistente' => $existing->IdObjetoExterno
             ], 400);
         }
+        $data = $request->except(['extension', 'tipo', 'UrlExterna', 'IdObjetoExterno', 'FechaCaptura']);
+        if (!empty($data['Fecha'])) {
+            try {
+                $data['Fecha'] = \Carbon\Carbon::parse($data['Fecha'])->format('Y-m-d H:i:s');
+            } catch (\Exception $e) {
+                unset($data['Fecha']);
+            }
+        } else {
+            unset($data['Fecha']);
+        }
+        $mimeValor = $request->IdMime ?? $request->extension ?? null;
+        if ($mimeValor && !is_numeric($mimeValor)) {
+            $ext = strtoupper(trim($mimeValor));
+            $mime = Mime::firstOrCreate(['Extension' => $ext], [
+                'MIME' => $ext . " FILE",
+                'FechaCaptura' => now(),
+                'FechaModificacion' => '9999-12-31 00:00:00'
+            ]);
+            $data['IdMime'] = $mime->IdMime;
+        } elseif (is_numeric($mimeValor)) {
+            $data['IdMime'] = (int) $mimeValor;
+        }
 
-        $data = $request->all();
         $data['FechaModificacion'] = now();
-        $objeto->update($data);
-
-        return response()->json(['data' => $objeto, 'message' => 'Actualizado correctamente']);
+        ObjetoExterno::where('IdObjetoExterno', $id)->update($data);
+        $objetoActualizado = ObjetoExterno::where('IdObjetoExterno', $id)->first();
+        return response()->json([
+            'data' => $objetoActualizado,
+            'message' => 'Actualizado correctamente'
+        ]);
     }
+
 
     public function obtenerPaginaDeObjeto(Request $request)
     {
@@ -131,7 +157,9 @@ class ObjetoExternoController extends Controller
         $sortBy = $request->sortBy ?? 'NombreObjeto';
         $sortOrder = $request->sortOrder ?? 'asc';
         $registroReferencia = ObjetoExterno::find($id);
-        if (!$registroReferencia) return response()->json(['page' => 1]);
+        if (!$registroReferencia){
+                return response()->json(['page' => 1]);
+        }
         $operador = (strtolower($sortOrder) === 'asc') ? '<' : '>';
         $posicion = ObjetoExterno::where(function ($query) use ($registroReferencia, $operador, $sortBy) {
             $valor = $registroReferencia->{$sortBy};
@@ -146,58 +174,64 @@ class ObjetoExternoController extends Controller
     }
 
   public function destroy($id)
-{
-    try {
-        $objeto = ObjetoExterno::findOrFail($id);
-        $relaciones = [
-            'RelObjetoExternoBiblio'            => 'Bibliografías',
-            'RelObjetoExternoEjemplar'          => 'Ejemplares',
-            'RelObjetoExternoNombre'            => 'Nombres',
-            'RelObjetoExternoSitio'             => 'Sitios',
-            'RelEstudioObjetoExterno'           => 'Estudios',
-            'RelEstudioCatColObjetoExterno'     => 'Estudios de Catálogo Ecológico',
-            'RelRegionEstudioSitioCatColObjetoExterno' => 'Región-Estudio (CatCol)',
-        ];
+    {
+        try {
+            $objeto = ObjetoExterno::findOrFail($id);
 
-        $tablasConDatos = [];
+            $relaciones = [
+                'RelObjetoExternoNombre'                   => 'nombres taxonómicos',
+                'RelObjetoExternoEjemplar'                 => 'ejemplares',
+                'RelObjetoExternoSitio'                    => 'sitios de colecta',
+                'RelObjetoExternoBiblio'                   => 'bibliografías',
+                'RelEstudioObjetoExterno'                  => 'estudios/Proyectos',
+                'RelEstudioCatEcolObjetoExterno'           => 'estudios de Catálogo Ecológico',
+                'RelEstudioCatColObjetoExterno'            => 'estudios de Catálogo Ecológico',
+                'RelRegionEstudioCatEcolObjetoExterno'     => 'región-Estudio (Catálogo Ecológico)',
+                'RelRegionEstudioSitioCatEcolObjetoExterno'=> 'región-Estudio-Sitio (Catálogo Ecológico)',
+                'RelRegionEstudioSitioCatColObjetoExterno' => 'región-Estudio-Sitio (Catálogo Ecológico)',
+            ];
 
-        foreach ($relaciones as $tabla => $nombreVisible) {
-            if (\Illuminate\Support\Facades\Schema::connection('catcentral')->hasTable($tabla)) {
-                $existe = DB::connection('catcentral')
-                    ->table($tabla)
-                    ->where('IdObjetoExterno', $id)
-                    ->exists();
+            $tablasConDatos = [];
 
-                if ($existe) {
-                    $tablasConDatos[] = $nombreVisible;
+            foreach ($relaciones as $tabla => $nombreVisible) {
+                if (\Illuminate\Support\Facades\Schema::connection('catcentral')->hasTable($tabla)) {
+                    $existe = DB::connection('catcentral')
+                        ->table($tabla)
+                        ->where('IdObjetoExterno', $id)
+                        ->exists();
+
+                    if ($existe && !in_array($nombreVisible, $tablasConDatos)) {
+                        $tablasConDatos[] = $nombreVisible;
+                    }
                 }
             }
-        }
 
-        if (count($tablasConDatos) > 0) {
-            $listaTablas = implode(', ', array_slice($tablasConDatos, 0, -1));
-            if (count($tablasConDatos) > 1) {
-                $listaTablas .= ' y ' . end($tablasConDatos);
-            } else {
-                $listaTablas = $tablasConDatos[0];
+            if (count($tablasConDatos) > 0) {
+                $listaTablas = implode(', ', array_slice($tablasConDatos, 0, -1));
+                if (count($tablasConDatos) > 1) {
+                    $listaTablas .= ' y ' . end($tablasConDatos);
+                } else {
+                    $listaTablas = $tablasConDatos[0];
+                }
+
+                return response()->json([
+                    'message' => "El registro no se puede eliminar porque está relacionado con {$listaTablas}."
+                ], 422);
             }
 
+            $objeto->delete();
+
             return response()->json([
-                'message' => "El registro no se puede eliminar porque está relacionado con {$listaTablas}."
-            ], 422);
+                'message' => 'El objeto externo fue eliminado correctamente.'
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Error al eliminar ObjetoExterno ID {$id}: " . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Error al intentar eliminar el registro: ' . $e->getMessage()
+            ], 500);
         }
-
-        $objeto->delete();
-
-        return response()->json([
-            'message' => 'El objeto externo fue eliminado correctamente.'
-        ]);
-
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Error al intentar eliminar el registro. Es posible que existan dependencias a nivel de base de datos no controladas.'
-        ], 500);
     }
-}
 
 }

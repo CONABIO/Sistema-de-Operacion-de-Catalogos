@@ -121,7 +121,7 @@ const armaAutoridad = () => {
 }
 
 const subirRow = () => {
-    console.log("Estoy en la funcion de subirr: ", filaSeleccionada.value);
+
     if (!filaSeleccionada.value) return;
 
     const index = autoresRel.value.findIndex(
@@ -338,7 +338,7 @@ const handleFormAutorSubmited = async (datosDelFormulario) => {
             } else if (error.response?.status === 422) {
                 const errors = error.response.data.errors;
                 let errorMsg = "Error de validación:<ul>" + Object.values(errors).flat().map(e => `<li>${e}</li>`).join("") + "</ul>";
-                mostrarNotificacion("Error", errorMsg, "error", 0, true);
+                mostrarNotificacion("Error", errorMsg, "error", 0);
             } else {
                 mostrarNotificacionError("Error", "No se pudo procesar la información.");
             }
@@ -378,30 +378,42 @@ const handleFormAutorSubmited = async (datosDelFormulario) => {
 
 
 
-const manejarEliminarItem = (itemId) => {
+const manejarEliminarItem = async (itemId) => {
+    try {
+        const { data } = await axios.get(`/autores/${itemId}/relaciones`);
+        const relaciones = data.relaciones || [];
+        if (relaciones.length) {
+            mostrarAvisoAutorAsociado();
+            return;
+        }
+    } catch (error) {
+        mostrarNotificacionError('Aviso', 'No se pudieron validar las asociaciones de la autoridad taxonómica.', 'warning');
+        return;
+    }
+
     const procederConEliminacion = async () => {
         try {
             ElMessageBox.close();
-
-
-            const autorAEliminar = datosDeAutores.value.find(aut => aut.IdAutorTaxon === itemId);
-
-            const nombreAutorEliminado = autorAEliminar ? `"${autorAEliminar.NombreAutoridad}"` : 'el registro seleccionado';
             await axios.delete(`/autores/${itemId}`);
             if (tablaRef.value) {
                 tablaRef.value.fetchData();
             }
             mostrarNotificacion('Eliminación', `La autoridad taxonómica ha sido eliminada correctamente.`, 'success');
         } catch (apiError) {
-            mostrarNotificacionError('Aviso', `El autor ${nombreAutorEliminado} no se puede eliminar. Este autor esta asociado a un taxón.`, 'warning');
+            const relaciones = apiError.response?.data?.relaciones || [];
+            if (apiError.response?.status === 409 && relaciones.length) {
+                mostrarAvisoAutorAsociado();
+            } else {
+                mostrarNotificacionError('Aviso', 'No se pudo eliminar la autoridad taxonómica.', 'warning');
+            }
         }
     };
     const cancelarEliminacion = () => {
         ElMessageBox.close();
     };
-    const autorAEliminar = datosDeAutores.value.find(aut => aut.IdAutorTaxon === itemId);
-    const nombreAutorEliminado = autorAEliminar ? `"${autorAEliminar.NombreAutoridad}"` : 'el registro seleccionado';
+
     const mensaje = `¿Está seguro de eliminar el autor seleccionado? Esta acción no se puede revertir.`;
+
     ElMessageBox({
         title: 'Confirmar eliminación', showConfirmButton: false, showCancelButton: false, customClass: 'message-box-diseno-limpio',
         message: h('div', { class: 'custom-message-content' }, [
@@ -431,8 +443,12 @@ const mostrarNotificacionError = (titulo, mensaje, tipo = "info", duracion = 500
     notificacionTitulo.value = titulo;
     notificacionMensaje.value = mensaje;
     notificacionTipo.value = tipo;
-    notificacionDuracion.value = 5000;
+    notificacionDuracion.value = 7000;
     notificacionVisible.value = true;
+};
+
+const mostrarAvisoAutorAsociado = () => {
+    mostrarNotificacionError('Aviso', 'La autoridad taxonómica seleccionada no se puede eliminar porque está asociada a uno o más nombres taxonómicos.', 'warning');
 };
 
 
@@ -464,7 +480,7 @@ const onEliminarInterno = () => {
         tituloArea="Catálogo de autoridades taxonómicas">
         <div class="h-full flex flex-col">
             <div v-if="props.nombre" class="main-section" style="margin-bottom: 10px;">
-                <el-card class="box-card-inner-table">
+                <el-card class="box-card-inner-table" style="height: 400px;">
                     <el-collapse v-model="activeNames">
                         <el-collapse-item title="Autores Relacionados" name="1">
                             <el-scrollbar max-height="400px">
@@ -537,9 +553,9 @@ const onEliminarInterno = () => {
             <TablaFiltrable ref="tablaRef" class="flex-grow" :container-class="'main-section'"
                 :columnas="columnasDefinidas" v-model:datos="datosDeAutores" v-model:total-items="totalAutores"
                 :opciones-filtro="opcionesFiltroAutores" :mostrarTraspaso="props.nombre" @traspasaBiblio="agregarAutor"
-                :asignaTrasp="'Arriba'" :mostrarSalir="!props.nombre" endpoint="/busca-autor" id-key="IdAutorTaxon"
-                @row-click="manejarClickFila" :row-class-name="tableRowClassName" @editar-item="manejarEditarItem"
-                @eliminar-item="manejarEliminarItem" @nuevo-item="manejarNuevoItem">
+                :moduloSocat="'MnuCatAutores'" :asignaTrasp="'Arriba'" :mostrarSalir="!props.nombre" 
+                endpoint="/busca-autor" id-key="IdAutorTaxon" @row-click="manejarClickFila" :row-class-name="tableRowClassName" 
+                @editar-item="manejarEditarItem" @eliminar-item="manejarEliminarItem" @nuevo-item="manejarNuevoItem">
 
 
                 <template #header-actions>
@@ -669,4 +685,5 @@ const onEliminarInterno = () => {
     word-break: break-word !important;
     line-height: 1.4 !important;
 }
+
 </style>
