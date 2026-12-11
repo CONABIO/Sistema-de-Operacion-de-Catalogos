@@ -27,7 +27,7 @@ const esModalVisible = ref(false);
 const formModalRef = ref(null);
 const nombreCategoriaInputRef = ref(null);
 const modalMode = ref("");
-const opcionNivel = ref("mismo");
+const opcionNivel = ref("");
 const formModal = ref({ NombreCategoriaTaxonomica: "" });
 const nodoEnModal = ref(null);
 
@@ -44,6 +44,7 @@ const cargandoIconos = ref(false);
 const notificacionDuracion = ref(5000);
 let debounceTimer = null;
 
+const mismoNivelHab = ref(true);
 
 const pendingId = ref(null);
 
@@ -53,8 +54,21 @@ const props = defineProps({
 });
 
 const handleNodeExpand = (data) => {
+  console.log("Esto vale data en la expansión: ", data);
   expandedNodeIds.value.add(data.IdCategoriaTaxonomica);
   seleccionarNodoAlInteractuar(data);
+
+  selectedNode.value = data;
+
+  treeRef.value?.setCurrentKey(
+        data.IdCategoriaTaxonomica
+  );
+
+  if(data['IdNivel1'] === 1 && data['IdNivel2'] === 0){
+        mismoNivelHab.value = true;
+  }else{
+        mismoNivelHab.value = false;
+  }
 };
 
 const handleNodeCollapse = (data) => {
@@ -74,14 +88,20 @@ const hasPermisos = (etiqueta, modulo) => {
     return permiso[modulo];
 };
 
-
 const handleNodeSelected = (data) => {
+  console.log("Esto vale data: ",  data);
   if (esModalVisible.value) {
     ElMessage.info("Hay una operación en curso.");
     treeRef.value?.setCurrentKey(selectedNode.value?.IdCategoriaTaxonomica);
     return;
   }
   selectedNode.value = data;
+  
+  if(data['IdNivel1'] === 1 && data['IdNivel2'] === 0){
+        mismoNivelHab.value = true;
+  }else{
+        mismoNivelHab.value = false;
+  }
 };
 
 const scrollToNode = (nodeId) => {
@@ -173,9 +193,11 @@ const modalRules = {
 };
 
 const abrirModalParaInsertar = () => {
+  console.log("Esto es lo que vale selectedNode: ", selectedNode.value);
+  
   modalMode.value = "insertar";
   formModal.value = { NombreCategoriaTaxonomica: "" };
-  opcionNivel.value = selectedNode.value ? "mismo" : "raiz";
+  // opcionNivel.value = selectedNode.value ? "mismo" : "raiz";
   esModalVisible.value = true;
   nextTick(() => {
     formModalRef.value?.clearValidate();
@@ -185,6 +207,7 @@ const abrirModalParaInsertar = () => {
       }
     }, 100);
   });
+
 };
 
 const abrirModalParaEditar = () => {
@@ -214,10 +237,24 @@ const abrirModalParaEditar = () => {
 const cerrarModalOperacion = () => {
   esModalVisible.value = false;
   nodoEnModal.value = null;
+  opcionNivel.value = "";
 };
 
 
 const guardarDesdeModal = async () => {
+
+  if(opcionNivel.value === "")
+  {
+    
+    mostrarNotificacionError(
+      "Aviso",
+      `Se debe seleccionar una posición`,
+      "warning",
+    );
+
+    return;
+  }
+
   if (!formModalRef.value) return;
   const isValid = await formModalRef.value.validate().catch(() => false);
   if (!isValid) return;
@@ -225,6 +262,7 @@ const guardarDesdeModal = async () => {
   if (nombreNormalizado.length === 0) return;
   const esEdicion = modalMode.value === 'editar';
   let idPadreObjetivo = null;
+
   if (esEdicion) {
     idPadreObjetivo = nodoEnModal.value.IdAscendente;
   } else if (opcionNivel.value === 'mismo') {
@@ -281,13 +319,16 @@ const guardarDesdeModal = async () => {
   const onError = (e) => mostrarNotificacion("Error", Object.values(e).flat().join("\n"), "error");
 
   if (modalMode.value === "insertar") {
+    
     let nodoReferenciaActual = null;
+    
     if (treeRef.value) {
       const currentNodeKey = treeRef.value.getCurrentKey();
       if (currentNodeKey) {
         nodoReferenciaActual = props.flatTreeDataProp.find(n => n.IdCategoriaTaxonomica === currentNodeKey);
       }
     }
+
     const nodoParaCalcular = nodoReferenciaActual || selectedNode.value;
 
     if (!nodoParaCalcular && opcionNivel.value !== 'raiz') {
@@ -295,6 +336,7 @@ const guardarDesdeModal = async () => {
     }
 
     const resultado = calcularNiveles_ADAPTADO_AL_CAOS(nodoParaCalcular, opcionNivel.value, props.flatTreeDataProp);
+    
     if (!resultado) return;
 
     const datos = {
@@ -324,6 +366,9 @@ const guardarDesdeModal = async () => {
       onError
     });
   }
+
+  opcionNivel.value = "";
+
 };
 
 const MAX_NIVELES = 12;
@@ -345,16 +390,26 @@ const calcularNiveles_ADAPTADO_AL_CAOS = (nodoReferencia, opcion, todosLosNodos)
   if (opcion === 'inferior') {
     const padre = nodoReferencia;
     const nuevoIdAscendente = padre.IdCategoriaTaxonomica;
-
+    
     let profundidadPadre = 0;
     let ancestroActual = padre;
     const ancestroMap = new Map(todosLosNodos.map(n => [n.IdCategoriaTaxonomica, n]));
-    while (ancestroActual) {
-      profundidadPadre++;
-      ancestroActual = ancestroMap.get(ancestroActual.IdAscendente);
-    }
-    const nivelDelNuevoHijo = profundidadPadre + 1;
 
+    if(padre.IdNivel1 === 1 && padre.IdNivel2 === 0)
+    {
+      profundidadPadre = 2;
+    }else{
+      for(let i = 3; i < 13; i++){
+          if(padre[`IdNivel${i}`] === 0)
+          {
+            profundidadPadre = i;
+            break;
+        }
+      }
+    }
+   
+    const nivelDelNuevoHijo = profundidadPadre;
+    
     if (nivelDelNuevoHijo > MAX_NIVELES) {
       mostrarNotificacion("Error", "Profundidad máxima excedida.", "error");
       return null;
@@ -390,8 +445,6 @@ const calcularNiveles_ADAPTADO_AL_CAOS = (nodoReferencia, opcion, todosLosNodos)
   }
   return null;
 };
-
-
 
 const handleEliminar = () => {
   if (!selectedNode.value) return ElMessage.warning("Por favor, seleccione un nodo para eliminar.");
@@ -798,7 +851,7 @@ const isCambiarIconoDeshabilitado = computed(() => {
           <div v-if="modalMode === 'insertar' && selectedNode" class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">Posición:</label>
             <el-radio-group v-model="opcionNivel">
-              <el-radio value="mismo">Mismo nivel</el-radio>
+              <el-radio value="mismo" :disabled = "mismoNivelHab">Mismo nivel</el-radio>
               <el-radio value="inferior">Nivel inferior</el-radio>
             </el-radio-group>
           </div>
