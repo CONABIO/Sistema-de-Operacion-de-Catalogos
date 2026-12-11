@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class CategoriaTaxonomicaController extends Controller
@@ -97,6 +98,7 @@ class CategoriaTaxonomicaController extends Controller
 
     public function store(Request $request)
     {
+
         $levelRules = [];
         for ($i = 1; $i <= self::MAX_NIVELES; $i++) {
             $levelRules["IdNivel{$i}"] = 'required|integer';
