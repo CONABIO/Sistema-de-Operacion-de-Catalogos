@@ -166,7 +166,7 @@ public function destroy($IdTipoDistribucion)
 
                 if ($enNombreRegion) {
                     return response()->json([
-                        'message' => 'No se puede eliminar el tipo de distribución está asignado a especies por región.',
+                        'message' => 'El tipo de distribución que seleccionó, no es posible eliminarlo ya que está asociado a la información nomenclatural.',
                         'origen' => 'RelNombreRegion'
                     ], 409);
                 }
