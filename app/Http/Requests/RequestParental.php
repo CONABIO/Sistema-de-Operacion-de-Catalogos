@@ -85,15 +85,6 @@ class RequestParental extends FormRequest
                 $validator->errors()->add('validos', 'No es posible asociar un parental a un taxón que no es un híbrido');
             }
 
-            /*Valida el nivel taxonomico 
-            
-            $validaTaxon = (
-                (($taxonAct['IdNivel1'] ?? 0) != 6 && ($taxonAct['IdNivel3'] ?? 0) != 0) ||
-                (($taxonAct['IdNivel1'] ?? 0) != 7 && ($taxonAct['IdNivel3'] ?? 0) != 0) ||
-                (($taxonActRel['IdNivel1'] ?? 0) != 6 && ($taxonActRel['IdNivel3'] ?? 0) != 0) ||
-                (($taxonActRel['IdNivel1'] ?? 0) != 7 && ($taxonActRel['IdNivel3'] ?? 0) != 0)
-            );*/
-
             if(!(in_array($categAct, $categPerm)) || !(in_array($categRel, $categPerm)) ){
                 $validator->errors()->add('validos', 'No es posible asociar un parental a un taxón cuya categoría taxonómica sea diferente de género o especie');
             }
