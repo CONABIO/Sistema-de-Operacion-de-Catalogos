@@ -130,6 +130,7 @@ const cerrarNotificacion = () => {
 };
 
 const localTreeData = ref([]);
+const localFlatTreeData = ref([]);
 
 const deepCopy = (data) => JSON.parse(JSON.stringify(data));
 const sortNodesAlphabetically = (nodes) => {
@@ -143,6 +144,41 @@ const sortNodesAlphabetically = (nodes) => {
         if (node.children && node.children.length)
             sortNodesAlphabetically(node.children);
     });
+};
+
+watch(
+    () => props.flatTreeDataProp,
+    (newVal) => {
+        localFlatTreeData.value = deepCopy(newVal || []);
+    },
+    { immediate: true, deep: true }
+);
+
+const recargarCaracteristicasArbol = async (despuesDeRecargar) => {
+    if (props.modal) {
+        try {
+            const resp = await axios.get('/cargar-caracteristicas');
+            if (resp.status === 200) {
+                const copiedData = deepCopy(resp.data.treeDataProp || []);
+                sortNodesAlphabetically(copiedData);
+                localTreeData.value = copiedData;
+                localFlatTreeData.value = deepCopy(resp.data.flatTreeDataProp || []);
+                await nextTick();
+                if (despuesDeRecargar) await despuesDeRecargar();
+            }
+        } catch (error) {
+            console.error("Error al recargar características en modal:", error);
+        }
+    } else {
+        router.reload({
+            only: ["treeDataProp", "flatTreeDataProp"],
+            preserveScroll: true,
+            onSuccess: async () => {
+                await nextTick();
+                if (despuesDeRecargar) await despuesDeRecargar();
+            },
+        });
+    }
 };
 
 const selectAndFocusNode = (nodeId, retries = 0) => {
@@ -293,80 +329,180 @@ const modalTitle = computed(() => {
 
 const guardarDesdeModal = async () => {
     if (!formModalRef.value) return;
-    const isValid = await formModalRef.value.validate();
-    if (!isValid) return;
-    const proceedWithSave = () => {
-        const nuevaDesc = formModal.value.Descripcion.trim().replace(/\s+/g, ' ');
-        if (nuevaDesc.length === 0) return;
-        const nuevaDescLower = nuevaDesc.toLowerCase();
-        if (modalMode.value === "editar") {
-            const idPadreActual = nodoEnModal.value.IdAscendente;
-            const nodoDuplicado = props.flatTreeDataProp.find(nodo =>
-                String(nodo.IdAscendente) === String(idPadreActual) &&
-                nodo.Descripcion.trim().toLowerCase() === nuevaDescLower &&
-                String(nodo.IdCatNombre) !== String(nodoEnModal.value.IdCatNombre)
-            );
+    try {
+        const isValid = await formModalRef.value.validate();
+        if (!isValid) return;
+    } catch {
+        return;
+    }
 
-            if (nodoDuplicado) {
-                cerrarModalOperacion();
-                nodeIdToScrollToAfterNotification.value = nodoDuplicado.IdCatNombre;
-                return mostrarNotificacion(
-                    "Aviso",
-                    `Ya existe una característica con el mismo nombre en este nivel.`,
-                    "warning"
-                );
+    const nuevaDesc = formModal.value.Descripcion.trim().replace(/\s+/g, ' ');
+    if (nuevaDesc.length === 0) return;
+    const nuevaDescLower = nuevaDesc.toLowerCase();
+
+    if (modalMode.value === "editar") {
+        const idPadreActual = nodoEnModal.value.IdAscendente;
+        const esMismoPadre = (nodo) => {
+            if (idPadreActual == null || String(idPadreActual) === String(nodoEnModal.value.IdCatNombre)) {
+                return nodo.IdAscendente == null || String(nodo.IdAscendente) === String(nodo.IdCatNombre);
             }
+            return String(nodo.IdAscendente) === String(idPadreActual);
+        };
 
+        const nodoDuplicado = localFlatTreeData.value.find(nodo =>
+            esMismoPadre(nodo) &&
+            (nodo.Descripcion || "").trim().toLowerCase() === nuevaDescLower &&
+            String(nodo.IdCatNombre) !== String(nodoEnModal.value.IdCatNombre)
+        );
+
+        if (nodoDuplicado) {
+            cerrarModalOperacion();
+            nodeIdToScrollToAfterNotification.value = nodoDuplicado.IdCatNombre;
+            mostrarNotificacion(
+                "Aviso",
+                "Ya existe una característica con el mismo nombre en este nivel.",
+                "warning"
+            );
+            return;
+        }
+
+        const nodeId = nodoEnModal.value.IdCatNombre;
+        const datosUpdate = { Descripcion: nuevaDesc };
+
+        const ejecutarActualizacion = async () => {
             ElMessageBox.close();
-            const datosUpdate = { Descripcion: nuevaDesc };
-            const nodeId = nodoEnModal.value.IdCatNombre;
-
-            router.put(`/caracteristicas-taxon/${nodeId}`, datosUpdate, {
-                preserveState: true,
-                preserveScroll: true,
-                onSuccess: (page) => {
+            if (props.modal) {
+                try {
+                    await axios.put(`/caracteristicas-taxon/${nodeId}`, datosUpdate);
                     cerrarModalOperacion();
-                    mostrarNotificacion("Modificación", "La característica ha sido modificada correctamente.", "success");
-                    nextTick(() => {
+                    await recargarCaracteristicasArbol(() => {
+                        nodeIdToFocus.value = nodeId;
+                        nodeIdToScrollToAfterNotification.value = nodeId;
                         selectAndFocusNode(nodeId);
                     });
-                },
-                onError: (errors) => {
-                    const displayErrorMessage = errors.Descripcion?.[0] || "Ocurrió un error al actualizar.";
+                    mostrarNotificacion("Modificación", "La característica ha sido modificada correctamente.", "success");
+                } catch (error) {
+                    const displayErrorMessage = error.response?.data?.errors?.Descripcion?.[0]
+                        || error.response?.data?.message
+                        || "Ocurrió un error al actualizar.";
                     mostrarNotificacion("Error", displayErrorMessage, "error");
-                },
-            });
-
-        } else if (modalMode.value === "insertar") {
-            if (opcionNivel.value !== "raiz" && !selectedNode.value) {
-                return mostrarNotificacion("Error", "Se requiere un nodo de referencia.", "error");
+                }
+            } else {
+                router.put(`/caracteristicas-taxon/${nodeId}`, datosUpdate, {
+                    preserveState: true,
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        cerrarModalOperacion();
+                        mostrarNotificacion("Modificación", "La característica ha sido modificada correctamente.", "success");
+                        nextTick(() => selectAndFocusNode(nodeId));
+                    },
+                    onError: (errors) => {
+                        const displayErrorMessage = errors.Descripcion?.[0] || "Ocurrió un error al actualizar.";
+                        mostrarNotificacion("Error", displayErrorMessage, "error");
+                    },
+                });
             }
+        };
 
-            const calculoNiveles = calcularNivelesParaNuevoNodo(selectedNode.value, opcionNivel.value, props.flatTreeDataProp);
-            if (!calculoNiveles) return;
-            const idPadreDestino = calculoNiveles.idPadre;
-            const nodoDuplicado = props.flatTreeDataProp.find(nodo =>
-                String(nodo.IdAscendente) === String(idPadreDestino) &&
-                nodo.Descripcion.trim().toLowerCase() === nuevaDescLower
+        ElMessageBox({
+            title: "Confirmar modificación",
+            showConfirmButton: false,
+            showCancelButton: false,
+            customClass: "message-box-diseno-limpio",
+            message: h("div", { class: "custom-message-content" }, [
+                h("div", { class: "body-content" }, [
+                    h("div", { class: "custom-warning-icon-container" }, [
+                        h("div", { class: "custom-warning-circle", style: "background-color: #e6a23c;" }, "!")
+                    ]),
+                    h("div", { class: "text-container" }, [
+                        h("p", null, "¿Estás seguro de que deseas guardar los cambios para la característica seleccionada?")
+                    ]),
+                ]),
+                h("div", { class: "footer-buttons" }, [
+                    h(BotonCancelar, { onClick: () => ElMessageBox.close() }),
+                    h(BotonAceptar, { texto: "Sí, Guardar", onClick: ejecutarActualizacion }),
+                ]),
+            ]),
+        }).catch(() => { });
+
+    } else if (modalMode.value === "insertar") {
+        if (opcionNivel.value !== "raiz" && !selectedNode.value) {
+            return mostrarNotificacion("Error", "Se requiere un nodo de referencia.", "error");
+        }
+
+        const calculoNiveles = calcularNivelesParaNuevoNodo(selectedNode.value, opcionNivel.value, localFlatTreeData.value);
+        if (!calculoNiveles) return;
+        const idPadreDestino = calculoNiveles.idPadre;
+
+        const nodoDuplicado = localFlatTreeData.value.find(nodo => {
+            const mismoNombre = (nodo.Descripcion || "").trim().toLowerCase() === nuevaDescLower;
+            if (!mismoNombre) return false;
+            if (idPadreDestino == null) {
+                return nodo.IdAscendente == null || String(nodo.IdAscendente) === String(nodo.IdCatNombre);
+            }
+            return String(nodo.IdAscendente) === String(idPadreDestino);
+        });
+
+        if (nodoDuplicado) {
+            cerrarModalOperacion();
+            nodeIdToScrollToAfterNotification.value = nodoDuplicado.IdCatNombre;
+            mostrarNotificacion(
+                "Aviso",
+                "La característica que desea ingresar ya existe.",
+                "warning"
             );
+            return;
+        }
 
-            if (nodoDuplicado) {
+        const datosInsert = {
+            Descripcion: nuevaDesc,
+            IdAscendente: idPadreDestino,
+            ...calculoNiveles.niveles,
+        };
+
+        if (props.modal) {
+            try {
+                const respPost = await axios.post("/caracteristicas-taxon", datosInsert);
                 cerrarModalOperacion();
-                nodeIdToScrollToAfterNotification.value = nodoDuplicado.IdCatNombre;
-                return mostrarNotificacion(
-                    "Aviso",
-                    `La caracteristica que desea ingresar ya existe.`,
-                    "warning"
-                );
+                const finalNewNodeId = respPost.data?.newNodeId || null;
+
+                await recargarCaracteristicasArbol(() => {
+                    let targetId = finalNewNodeId;
+                    if (!targetId) {
+                        let encontrado = localFlatTreeData.value.find(n => {
+                            const mismoNombre = (n.Descripcion || "").trim().toLowerCase() === nuevaDescLower;
+                            if (!mismoNombre) return false;
+                            if (idPadreDestino == null) {
+                                return n.IdAscendente == null || String(n.IdAscendente) === String(n.IdCatNombre);
+                            }
+                            return String(n.IdAscendente) === String(idPadreDestino);
+                        });
+                        if (!encontrado) {
+                            const porNombre = localFlatTreeData.value.filter(n =>
+                                (n.Descripcion || "").trim().toLowerCase() === nuevaDescLower
+                            );
+                            if (porNombre.length > 0) {
+                                porNombre.sort((a, b) => Number(b.IdCatNombre) - Number(a.IdCatNombre));
+                                encontrado = porNombre[0];
+                            }
+                        }
+                        targetId = encontrado?.IdCatNombre || null;
+                    }
+                    if (targetId) {
+                        nodeIdToSelectAfterInsert.value = targetId;
+                        nodeIdToScrollToAfterNotification.value = targetId;
+                        selectAndFocusNode(targetId);
+                    }
+                });
+
+                mostrarNotificacion("Ingreso", "La característica ha sido ingresada correctamente.", "success");
+            } catch (error) {
+                const msg = error.response?.data?.errors?.Descripcion?.[0]
+                    || error.response?.data?.message
+                    || "Error al intentar guardar.";
+                mostrarNotificacion("Error", msg, "error");
             }
-
-            ElMessageBox.close();
-            const datosInsert = {
-                Descripcion: nuevaDesc,
-                IdAscendente: idPadreDestino,
-                ...calculoNiveles.niveles,
-            };
-
+        } else {
             router.post("/caracteristicas-taxon", datosInsert, {
                 preserveState: true,
                 preserveScroll: true,
@@ -385,31 +521,6 @@ const guardarDesdeModal = async () => {
                 }
             });
         }
-    };
-
-    if (modalMode.value === 'insertar') {
-        proceedWithSave();
-    } else {
-        ElMessageBox({
-            title: "Confirmar modificación",
-            showConfirmButton: false,
-            showCancelButton: false,
-            customClass: "message-box-diseno-limpio",
-            message: h("div", { class: "custom-message-content" }, [
-                h("div", { class: "body-content" }, [
-                    h("div", { class: "custom-warning-icon-container" }, [
-                        h("div", { class: "custom-warning-circle", style: "background-color: #e6a23c;" }, "!")
-                    ]),
-                    h("div", { class: "text-container" }, [
-                        h("p", null, `¿Estás seguro de que deseas guardar los cambios para la caracteristica seleccionada?`)
-                    ]),
-                ]),
-                h("div", { class: "footer-buttons" }, [
-                    h(BotonCancelar, { onClick: () => ElMessageBox.close() }),
-                    h(BotonAceptar, { texto: "Sí, Guardar", onClick: proceedWithSave }),
-                ]),
-            ]),
-        }).catch(() => { });
     }
 };
 
@@ -486,49 +597,43 @@ const proceedWithDeletion = async () => {
 
     try {
         await axios.delete(targetUrl);
-        router.reload({
-            only: ["treeDataProp", "flatTreeDataProp"],
-            preserveScroll: true,
-            onSuccess: () => {
-                mostrarNotificacion(
-                    "Eliminación",
-                    `La característica ha sido eliminada correctamente.`,
-                    "success"
-                );
+        await recargarCaracteristicasArbol(() => {
+            mostrarNotificacion(
+                "Eliminación",
+                "La característica ha sido eliminada correctamente.",
+                "success"
+            );
 
-                nextTick(() => {
-                    if (parentId) {
-                        const padreActualizado = findNodeInTree(localTreeData.value, parentId);
-                        if (padreActualizado) {
-                            selectedNode.value = padreActualizado;
-                            treeRef.value?.setCurrentKey(parentId);
-                            return;
-                        }
-                    }
-                    if (localTreeData.value && localTreeData.value.length > 0) {
-                        const firstNodeId = localTreeData.value[0].IdCatNombre;
-                        selectAndFocusNode(firstNodeId);
-                    } else {
-                        selectedNode.value = null;
-                        treeRef.value?.setCurrentKey(null);
-                    }
-                });
-            },
+            if (parentId) {
+                const padreActualizado = findNodeInTree(localTreeData.value, parentId);
+                if (padreActualizado) {
+                    selectedNode.value = padreActualizado;
+                    treeRef.value?.setCurrentKey(parentId);
+                    return;
+                }
+            }
+            if (localTreeData.value && localTreeData.value.length > 0) {
+                const firstNodeId = localTreeData.value[0].IdCatNombre;
+                selectAndFocusNode(firstNodeId);
+            } else {
+                selectedNode.value = null;
+                treeRef.value?.setCurrentKey(null);
+            }
         });
     } catch (error) {
-        console.error("Error al eliminar:", error);
-        const mensajeError = error.response?.data?.message
-            || error.response?.data?.error
-            || "No se puede eliminar esta característica porque tiene dependencias asociadas.";
+    console.error("Error al eliminar:", error);
+    const mensajeError = error.response?.data?.message
+      || error.response?.data?.error
+      || "No se puede eliminar esta característica porque tiene dependencias asociadas.";
 
-        mostrarNotificacion(
-            "Aviso",
-            mensajeError,
-            "warning"
-        );
-    } finally {
-        nodeDataForDeleteConfirmation.value = null;
-    }
+    mostrarNotificacion(
+      "Aviso",
+      mensajeError,
+      "warning"
+    );
+  } finally {
+    nodeDataForDeleteConfirmation.value = null;
+  }
 };
 
 
