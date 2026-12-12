@@ -31,7 +31,7 @@ class RelNombreCaracteristicasController extends Controller
             DB::commit();
 
             return response()->json([
-                'message' => "La relación entre taxón y caracteristica se ha generado correctamente."
+                'message' => "La relación entre taxón y característica se ha generado correctamente."
             ], 200);
 
         }catch(\Exception $e){
@@ -71,7 +71,7 @@ class RelNombreCaracteristicasController extends Controller
             DB::commit();
 
             return response()->json([
-                'message' => "La relación entre taxón, caracteristica y region se ha generado correctamente."
+                'message' => "La relación entre taxón, característica y región se ha generado correctamente."
             ], 200);
 
         }catch(\Exception $e){            
@@ -97,7 +97,7 @@ class RelNombreCaracteristicasController extends Controller
             DB::commit();
 
             return response()->json([
-                'message' => "La relación entre taxón y caracteristica se ha actualizado correctamente.",
+                'message' => "La relación entre taxón y característica se ha actualizado correctamente.",
             ], 200);
 
         }catch(\Exception $e){            
@@ -129,7 +129,7 @@ class RelNombreCaracteristicasController extends Controller
             DB::commit();;  
 
             return response()->json([
-                'message' => "La relación entre taxón, caracteristica y region se ha actualizado correctamente.",
+                'message' => "La relación entre taxón, característica y región se ha actualizado correctamente.",
             ], 200);
 
         }catch(\Exception $e){            
@@ -159,7 +159,7 @@ class RelNombreCaracteristicasController extends Controller
 
             DB::commit();
             return response()->json([
-                'message' => "La relación entre taxón, caracteristica y region se ha eliminado correctamente.",
+                'message' => "La relación entre taxón, característica y región se ha eliminado correctamente.",
             ], 200);
 
         }catch(\Exception $e){            
@@ -193,7 +193,7 @@ class RelNombreCaracteristicasController extends Controller
 
             DB::commit();
             return response()->json([
-                'message' => "La relación entre taxón, caracteristica y region se ha eliminado correctamente.",
+                'message' => "La relación entre taxón, característica y región se ha eliminado correctamente.",
             ], 200);
 
         }catch(\Exception $e){            

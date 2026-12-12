@@ -149,7 +149,7 @@ class AutorTaxonController extends Controller
             if ($existingAutorTaxon) {
                 return response()->json([
                     'status' => 400,
-                    'message' => 'Ya existe un autor con el mismo Nombre de Autoridad y Grupo Taxonómico.',
+                    'message' => 'Ya existe un autor con el mismo nombre de Autoridad y Grupo Taxonómico.',
                     'idExistente' => $existingAutorTaxon->IdAutorTaxon
                 ], 400);
             }
@@ -163,7 +163,7 @@ class AutorTaxonController extends Controller
 
             return response()->json([
                 'status' => 200,
-                'message' => 'La autoridad taxonómica se dio de alta con éxito',
+                'message' => 'La autoridad taxonómica se dio de alta con éxito.',
                 'autorTaxon' => $autorTaxon
             ], 200);
         } catch (Exception $e) {
@@ -207,7 +207,7 @@ class AutorTaxonController extends Controller
 
             return response()->json([
                 'data' => $autorTaxon,
-                'message' => 'AutorTaxon Actualizado Exitosamente',
+                'message' => 'AutorTaxon actualizado exitosamente.',
             ], 200);
         } catch (Exception $e) {
             Log::error("Error updating AutorTaxon: {$e->getMessage()}");
@@ -241,10 +241,10 @@ class AutorTaxonController extends Controller
 
             $autorTaxon->delete();
             
-            return response()->json(['message' => 'AutorTaxon deleted successfully'], 200);
+            return response()->json(['message' => 'AutorTaxon eliminado exitosamente.'], 200);
         } catch (\Exception $e) {
             Log::error("Error al eliminar AutorTaxon con ID: {$id}: " . $e->getMessage());
-            return response()->json(['message' => 'Error al eliminar el AutorTaxon'], 500);
+            return response()->json(['message' => 'Error al eliminar el autorTaxon.'], 500);
         }
     }
 

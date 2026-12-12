@@ -203,7 +203,7 @@ class RegionController extends Controller
 
         if ($tieneHijosInternos) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'message' => 'No es posible eliminar esta región porque tiene sub-regiones que dependen de ella.'
+                'message' => 'No es posible eliminar esta región porque tiene subregiones que dependen de ella.'
             ]);
         }
 

@@ -146,7 +146,7 @@ class BibliografiaController extends Controller
             $biblio->Observaciones = $request->Observaciones;
             $biblio->save();
 
-            return response()->json(['message' => 'Guardado con éxito', 'data' => $biblio], 201);
+            return response()->json(['message' => 'Guardado con éxito.', 'data' => $biblio], 201);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Error al crear'], 500);
         }
@@ -174,7 +174,7 @@ class BibliografiaController extends Controller
             $biblio->fill($request->all());
             $biblio->FechaModificacion = now()->toDateTimeString();
             $biblio->save();
-            return response()->json(['message' => 'Actualizado con éxito'], 200);
+            return response()->json(['message' => 'Actualizado con éxito.'], 200);
         } catch (Exception $e) {
             return response()->json(['message' => 'Error al actualizar'], 500);
         }
