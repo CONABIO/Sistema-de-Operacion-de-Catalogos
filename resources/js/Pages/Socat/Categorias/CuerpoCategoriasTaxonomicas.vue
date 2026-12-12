@@ -1097,4 +1097,18 @@ const isCambiarIconoDeshabilitado = computed(() => {
   color: #909399;
   text-align: left;
 }
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
 </style>

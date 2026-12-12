@@ -37,6 +37,8 @@ const selectedObjetoId = ref(null);
 const selectedObjetoRow = ref(null);
 const esModalEditarObjetoVisible = ref(false);
 
+const observacionRel = ref('');
+
 const objetoParaEditar = ref({
   IdBibliografia: null,
   IdObjeto: null,
@@ -198,6 +200,7 @@ const moduloSocatGrp = ref('RelBiblioGrp');
 const moduloSocatObj = ref('RelBiblioObj');
 
 const cerrarBiblio = async (bibliografiasSeleccionadas) => {
+    console.log("Estoy entrando a la relacion para verificar si entro de verdad");
     dialogFormVisibleBiblio.value = false;
 
     if (!bibliografiasSeleccionadas || bibliografiasSeleccionadas.length === 0) return;
@@ -329,6 +332,7 @@ const dialogFormVisible = ref(false);
 const rowEdit = ref({});
 const accBiblio = ref('');
 const cita = ref('');
+const observ = ref('');
 const datosGrupos = ref([]);
 const loadingGrupos = ref(false);
 const esModalGruposVisible = ref(false);
@@ -618,6 +622,7 @@ const citaCompleta = (row) => {
     }
   }
   cita.value = citaComp;
+  observ.value = row.Observaciones;
 };
 
 
@@ -632,7 +637,11 @@ const traspasaBiblio = () => {
   const id = selectedBibliografia.value.IdBibliografia;
   if (!props.biblioAct.includes(id) &&  !biblioRelacion.value.includes(id)) {
     emit('asociar', id);
-    biblioRelacion.value.push(id);
+    const nuevaRelacion ={
+      id: id,
+      observacionRel: observacionRel.value
+    }
+    biblioRelacion.value.push(nuevaRelacion);
     mostrarNotificacion("Aviso", "Se ha creado la relacion Taxón-Nombre común-Región-Bibliografía correctamente", "success");
   } else {
     mostrarNotificacion("Aviso", "La referencia bibliográfica ya se encuentra relacionada.", "warning");
@@ -886,10 +895,33 @@ onMounted(() => {
             </el-table-column>
           </template>
         </TablaFiltrable>
-
         <div class="cita-container">
-          <el-input type="textarea" :rows="2" v-model="cita" readonly disabled resize="none"
-            placeholder="Haga clic en una fila para ver la cita completa..." />
+          <el-row :gutter="10">
+            <el-col :span="12">
+              <span>{{ props.traspaso ? 'Observaciones de la asociación' : 'Observaciones' }}</span>
+              <el-input 
+                  v-if = "!props.traspaso"
+                  type="textarea" 
+                  :rows="2" 
+                  v-model="observ" 
+                  readonly 
+                  disabled 
+                  resize="none"
+                  placeholder="Haga clic en una fila para ver las observaciones..." />
+              <el-input 
+                  v-else
+                  type="textarea" 
+                  :rows="2" 
+                  v-model="observacionRel"
+                  resize="none"
+                  placeholder="Observaciones de la asociación:..."/>              
+            </el-col>
+            <el-col :span="12">
+              <span>Cita completa</span>
+              <el-input type="textarea" :rows="2" v-model="cita" readonly disabled resize="none"
+                placeholder="Haga clic en una fila para ver la cita completa..." />
+            </el-col>
+          </el-row>
         </div>
       </div>
 

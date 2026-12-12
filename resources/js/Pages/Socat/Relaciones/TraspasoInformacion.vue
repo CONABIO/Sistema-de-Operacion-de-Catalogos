@@ -129,17 +129,27 @@
                                                             </div>
                                                         </div>
                                                         <div class="arbol-wrapper">
-                                                            <el-tree :data="nombresComunes"
-                                                                    :props="{ children: 'Regiones' }"
+                                                            <el-tree 
+                                                                    class="arbol-regiones-sin"
+                                                                    :data="nombresComunes"
+                                                                    :props="{ 
+                                                                        children: 'Regiones',
+                                                                        disabled: (data) => !!data.NombreComun                                                                       
+                                                                    }"
                                                                     ref="arbolNomComSin"
                                                                     node-key="id"
                                                                     :highlight-current="true" 
                                                                     show-checkbox
-                                                                    default-expand-all>
+                                                                    default-expand-all
+                                                                    check-strictly>
                                                                 <template #default="{ node, data }">
-                                                                    <span
+                                                                    <!--span
                                                                         style="display: flex; align-items: center; gap: 8px; width: 100%;"
-                                                                        >
+                                                                        -->
+                                                                    <span class="custom-tree-node"
+                                                                          :class="{
+                                                                                'ocultar-check': !!data.NombreComun
+                                                                          }">
                                                                         <template v-if="data.NombreComun">
                                                                             <span
                                                                                 style="font-weight: bold; font-size: 13px; color: #333;">
@@ -352,16 +362,18 @@
                                                         </div>
                                                         <div class="arbol-wrapper">                                                            
                                                             <el-tree
+                                                                class="arbol-regiones-sin"
                                                                 :data="regiones"
                                                                 node-key="IdRegion"
                                                                 :props="{
                                                                     label: 'Region',
                                                                     children: 'Regiones',
-                                                                    disabled: 'disabled'
+                                                                    disabled: (data) => data.mostrarCheck === false
                                                                 }"
                                                                 ref="arbolRegSin"
                                                                 highlight-current
                                                                 show-checkbox
+                                                                check-strictly
                                                             >
                                                                 <template #default="{ node, data }">
                                                                     <span
@@ -369,7 +381,8 @@
                                                                         :class="{
                                                                             'nodo-nombre': data.origen === 'nombre',
                                                                             'nodo-caracteristicas': data.origen === 'caracteristica',
-                                                                            'nodo-nomComun': data.origen === 'nomComun'
+                                                                            'nodo-nomComun': data.origen === 'nomComun',
+                                                                            'ocultar-check': data.mostrarCheck === false
                                                                         }"
                                                                     >
                                                                         <Logo
@@ -409,6 +422,7 @@
                                                                     :props="{ children: 'Regiones' }"
                                                                     ref="arbolRelVal"
                                                                     :highlight-current="true"
+                                                                    check-strictly
                                                                     default-expand-all>
                                                                 <template #default="{ data }">
                                                                     <div class="nodo-personalizado">
@@ -490,7 +504,7 @@
                                                             </div>
                                                             <div v-show="checkAllSin" class="header-content">
                                                                 <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
-                                                                            @change="marcarTodos(arbolRelSin, nombresComunes, 'id', false)">
+                                                                            @change="marcarTodos(arbolRelSin, relacionesSin, 'id', false)">
                                                                     Desmarcar todos
                                                                 </el-checkbox>                                                        
                                                             </div>
@@ -635,6 +649,8 @@
             nomComTreeVal.value = resp.data;
         }
 
+        console.log("Este es el id nombre actual: ", props.sinonimo.idNombre);
+        console.log();
     }
 
     const cargaCaracteristicas = async() =>{
@@ -687,6 +703,8 @@
             //regionesValido.value = resp.data.regPorNombre; 
             regionesValido.value = prepararRegiones(resp.data.todas);           
         }
+
+        console.log("Esto vale regiones para el arbol: ", regiones.value);
     }
 
     const cargaRelaciones = async() =>{
@@ -1177,6 +1195,7 @@
         return nodos.map(nodo => ({
             ...nodo,
             disabled: nodo.origen !== 'nombre',
+            mostrarCheck: nodo.origen === 'nombre',
             Regiones: Array.isArray(nodo.Regiones)
                 ? prepararRegiones(nodo.Regiones)
                 : []
@@ -1209,7 +1228,7 @@
         validacionEquivalencia,
         validacionHuesped,
         validacionParental,
-        vallidacionHomonimos
+        validacionHomonimos
     } = useValidacionesRelaciones(
         () => taxonValido.value, 
         () => taxonActual.value,
@@ -1219,6 +1238,13 @@
 </script>
 
 <style scoped>  
+    .arbol-regiones-sin :deep(
+        .el-tree-node__content:has(> .ocultar-check) > .el-checkbox
+    ) {
+        visibility: hidden !important;
+        pointer-events: none;
+    }
+
     .paneles-card{
         min-height: 500px;  
         max-height: 530px; 

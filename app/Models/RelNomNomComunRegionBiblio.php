@@ -8,7 +8,7 @@ use App\Models\Traits\HasCompositePrimaryKey;
 
 class RelNomNomComunRegionBiblio extends Model
 {
-    use HasFactory;
+    use HasFactory, HasCompositePrimaryKey;
 
     protected $connection = 'catcentral';// Conexión a 'catalogocentralizado'
 
