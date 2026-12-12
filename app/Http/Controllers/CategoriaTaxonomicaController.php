@@ -42,6 +42,29 @@ class CategoriaTaxonomicaController extends Controller
         ]);
     }
 
+    public function cargaCatTax(){
+        Log::info("Estoy entrando a la funcion correcta del controlador");
+        $todosLosNodosPlanos = CategoriasTaxonomicas::query()
+            ->orderBy('IdNivel1')
+            ->orderBy('IdNivel2')
+            ->orderBy('IdNivel3')
+            ->orderBy('IdNivel4')
+            ->orderBy('IdNivel5')
+            ->orderBy('IdNivel6')
+            ->orderBy('IdNivel7')
+            ->orderBy('IdNivel8')
+            ->orderBy('IdNivel9')
+            ->orderBy('IdNivel10')
+            ->orderBy('IdNivel11')
+            ->orderBy('IdNivel12')
+            ->get();
+
+
+        $treeDataParaVisualizacion = $this->buildTreeFromParentId($todosLosNodosPlanos);
+        
+        return response()->json([ 'treeDataProp' => $treeDataParaVisualizacion,
+                                  'flatTreeDataProp' => $todosLosNodosPlanos,]);
+    }
 
     private function buildTreeFromParentId(Collection $nodes): array
     {
@@ -113,8 +136,9 @@ class CategoriaTaxonomicaController extends Controller
 
         $categoria = CategoriasTaxonomicas::create($validatedData);
 
-        return redirect()->route('categorias-taxonomicas.index')
-            ->with('newNodeId', $categoria->IdCategoriaTaxonomica);
+        return response()->json([
+            'newNowId' => $categoria->IdCategoriaTaxonomica
+        ], 200);
     }
 
     public function update(Request $request, CategoriasTaxonomicas $categoria_taxonomica)
@@ -129,9 +153,10 @@ class CategoriaTaxonomicaController extends Controller
 
         $categoria_taxonomica->update($validatedData);
 
-        return redirect()->route('categorias-taxonomicas.index')
-            ->with('newNodeId', $categoria_taxonomica->IdCategoriaTaxonomica)
-            ->with('success', 'Categoría modificada con éxito.');
+        return response()->json([
+                'success' => 'Categoría modificada con éxito.',
+                'newNowId' => $categoria_taxonomica->IdCategoriaTaxonomica
+        ], 200);
     }
 
 
@@ -162,7 +187,10 @@ class CategoriaTaxonomicaController extends Controller
 
         try {
             $categoria_taxonomica->delete();
-            return redirect()->route('categorias-taxonomicas.index')->with('success', 'Categoría eliminada con éxito.');
+
+            return response()->json([
+                'success', 'Categoría eliminada con éxito.',
+            ],200);    
         } catch (QueryException $e) {
             if ($e->getCode() === "23000" || (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1451)) {
                 throw ValidationException::withMessages([
@@ -172,8 +200,6 @@ class CategoriaTaxonomicaController extends Controller
             throw $e;
         }
     }
-
-
 
     public function updateIcon(Request $request, CategoriasTaxonomicas $categoriaTaxonomica)
     {
@@ -185,7 +211,8 @@ class CategoriaTaxonomicaController extends Controller
             'RutaIcono' => $request->RutaIcono,
         ]);
 
-        return redirect()->route('categorias-taxonomicas.index')
-            ->with('success', 'Ícono actualizado.');
+        return response()->json([
+            'success' => 'Ícono actualizado.'
+        ], 200);    
     }
 }

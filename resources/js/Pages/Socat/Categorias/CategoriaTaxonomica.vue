@@ -17,6 +17,7 @@ const props = defineProps({
 <template>
   <AppLayout title="Categorías Taxonómicas">
     <CuerpoCategorias
+      :accion="cerrar"
       :treeDataProp="props.treeDataProp"
       :flatTreeDataProp="props.flatTreeDataProp"
     />

@@ -22,6 +22,7 @@ const moduloSocat = ref('MnuCatCatTax');
 const treeRef = ref(null);
 const ICONO_POR_DEFECTO = '/storage/images/RERJvyv0qvxOR9of8BRobZjiodN2DK4euvMWNYkZ.png';
 const localTreeData = ref([]);
+const localflatTreeDataProp = ref([]);
 const selectedNode = ref(null);
 const esModalVisible = ref(false);
 const formModalRef = ref(null);
@@ -51,10 +52,13 @@ const pendingId = ref(null);
 const props = defineProps({
   treeDataProp: { type: Array, required: true },
   flatTreeDataProp: { type: Array, required: true },
+  accion: {type: String, required: false, default: "salida" }
 });
 
+const accionActual = ref(props.accion);
+
 const handleNodeExpand = (data) => {
-  console.log("Esto vale data en la expansión: ", data);
+  
   expandedNodeIds.value.add(data.IdCategoriaTaxonomica);
   seleccionarNodoAlInteractuar(data);
 
@@ -76,6 +80,8 @@ const handleNodeCollapse = (data) => {
   seleccionarNodoAlInteractuar(data);
 };
 
+const emit = defineEmits(['cerrar']);
+
 const seleccionarNodoAlInteractuar = (data) => {
   if (esModalVisible.value) return;
   selectedNode.value = data;
@@ -89,7 +95,6 @@ const hasPermisos = (etiqueta, modulo) => {
 };
 
 const handleNodeSelected = (data) => {
-  console.log("Esto vale data: ",  data);
   if (esModalVisible.value) {
     ElMessage.info("Hay una operación en curso.");
     treeRef.value?.setCurrentKey(selectedNode.value?.IdCategoriaTaxonomica);
@@ -126,6 +131,7 @@ const findNodeInTree = (nodes, nodeId) => {
 
 watch(() => props.treeDataProp, async (newVal) => {
   localTreeData.value = newVal;
+  localflatTreeDataProp.value = props.flatTreeDataProp;
   await nextTick();
   if (!pendingId.value) {
     if (!selectedNode.value && newVal.length > 0) {
@@ -143,7 +149,7 @@ watch(() => props.treeDataProp, async (newVal) => {
   }
 
   if (targetId) {
-    const nodeData = props.flatTreeDataProp.find(n => Number(n.IdCategoriaTaxonomica) === targetId);
+    const nodeData = localflatTreeDataProp.value.find(n => Number(n.IdCategoriaTaxonomica) === targetId);
     if (nodeData) {
       if (nodeData.IdAscendente) {
         expandedNodeIds.value.add(nodeData.IdAscendente);
@@ -166,6 +172,7 @@ watch(() => page.props.flash?.newNodeId, (newId) => {
     pendingId.value = newId;
   }
 }, { immediate: true });
+
 onMounted(() => {
   if (props.treeDataProp.length > 0 && !page.props.flash?.newNodeId) {
     const firstNode = props.treeDataProp[0];
@@ -242,10 +249,9 @@ const cerrarModalOperacion = () => {
 
 
 const guardarDesdeModal = async () => {
-
-  if(opcionNivel.value === "")
+  
+  if(opcionNivel.value === "" && modalMode.value != 'editar')
   {
-    
     mostrarNotificacionError(
       "Aviso",
       `Se debe seleccionar una posición`,
@@ -273,7 +279,7 @@ const guardarDesdeModal = async () => {
       idPadreObjetivo = null;
     }
 
-  const registroExistente = props.flatTreeDataProp.find(item => {
+  const registroExistente = localflatTreeDataProp.value.find(item => {
     const mismoNombre = item.NombreCategoriaTaxonomica.trim().toLowerCase() === nombreNormalizado;
     const mismoPadre = item.IdAscendente === idPadreObjetivo;
 
@@ -325,7 +331,7 @@ const guardarDesdeModal = async () => {
     if (treeRef.value) {
       const currentNodeKey = treeRef.value.getCurrentKey();
       if (currentNodeKey) {
-        nodoReferenciaActual = props.flatTreeDataProp.find(n => n.IdCategoriaTaxonomica === currentNodeKey);
+        nodoReferenciaActual = localflatTreeDataProp.value.find(n => n.IdCategoriaTaxonomica === currentNodeKey);
       }
     }
 
@@ -335,7 +341,7 @@ const guardarDesdeModal = async () => {
       return ElMessage.error("No se pudo determinar un nodo de referencia para la inserción.");
     }
 
-    const resultado = calcularNiveles_ADAPTADO_AL_CAOS(nodoParaCalcular, opcionNivel.value, props.flatTreeDataProp);
+    const resultado = calcularNiveles_ADAPTADO_AL_CAOS(nodoParaCalcular, opcionNivel.value, localflatTreeDataProp.value);
     
     if (!resultado) return;
 
@@ -349,27 +355,45 @@ const guardarDesdeModal = async () => {
       expandedNodeIds.value.add(nodoParaCalcular.IdCategoriaTaxonomica);
     }
 
-    router.post("/categorias-taxonomicas", datos, {
-      preserveScroll: true,
-      onSuccess,
-      onError
-    });
+    try{
+      const response = await axios.post("/categorias-taxonomicas", datos);
+
+      await recargaArbol();
+      
+      onSuccess(response.data);
+
+    }catch(error){
+      onError(error.response?.data);
+    }
   } else {
     const datos = {
       NombreCategoriaTaxonomica: formModal.value.NombreCategoriaTaxonomica.trim()
     };
     const url = `/categorias-taxonomicas/${nodoEnModal.value.IdCategoriaTaxonomica}`;
 
-    router.put(url, datos, {
-      preserveScroll: true,
-      onSuccess,
-      onError
-    });
+    try{
+      const response = await axios.put(url, datos);
+
+      await recargaArbol();
+      
+      onSuccess(response.data);
+      
+    }catch(error){
+      onError(error.response?.data);
+    }
   }
 
   opcionNivel.value = "";
 
 };
+
+const recargaArbol = async() =>{
+  const response = await axios.get('/cargaCategoriasTax');
+
+  localTreeData.value = response.data.treeDataProp;
+  localflatTreeDataProp.value = response.data.flatTreeDataProp
+  
+}
 
 const MAX_NIVELES = 12;
 
@@ -457,7 +481,7 @@ const handleEliminar = () => {
   const idPadre = selectedNode.value.IdAscendente;
   const mensaje = `¿Está seguro de eliminar la categoría seleccionada? Esta acción no se puede revertir.`;
 
-  const proceedWithDeletion = () => {
+  /*const proceedWithDeletion = () => {
     router.delete(`/categorias-taxonomicas/${idABorrar}`, {
       preserveScroll: true,
       preserveState: true,
@@ -488,6 +512,86 @@ const handleEliminar = () => {
       },
     });
     ElMessageBox.close();
+  };*/
+
+  const proceedWithDeletion = async () => {
+
+      ElMessageBox.close();
+
+      let response;
+
+      try {
+          response = await axios.delete(
+              `/categorias-taxonomicas/${idABorrar}`
+          );
+
+      } catch (error) {
+
+          pendingId.value = null;
+
+          await nextTick();
+
+          if (treeRef.value) {
+              treeRef.value.setCurrentKey(idABorrar);
+
+              const nodoQueFallo = findNodeInTree(
+                  localTreeData.value,
+                  idABorrar
+              );
+
+              if (nodoQueFallo) {
+                  selectedNode.value = nodoQueFallo;
+              }
+          }
+
+          const errors = error.response?.data?.errors;
+
+          const mensajeError =
+              error.response?.data?.error
+              || error.response?.data?.message
+              || (errors ? Object.values(errors).flat()[0] : null)
+              || "No se puede eliminar la categoría taxonómica.";
+
+          mostrarNotificacionError(
+              "Aviso",
+              mensajeError,
+              "warning"
+          );
+
+          return;
+      }
+
+      // La categoría fue eliminada correctamente.
+      if (idPadre) {
+          pendingId.value = idPadre;
+      } else {
+          pendingId.value = "SELECT_FIRST_ROOT";
+      }
+
+      // Actualizamos los datos del árbol.
+      try {
+
+          await recargaArbol();
+
+          mostrarNotificacion(
+              "Eliminación",
+              response.data?.success
+                  || "La categoría taxonómica ha sido eliminada correctamente.",
+              "success"
+          );
+
+      } catch (error) {
+
+          pendingId.value = null;
+
+          mostrarNotificacionError(
+              "Aviso",
+              "La categoría fue eliminada correctamente, pero no se pudo actualizar el árbol.",
+              "warning"
+          );
+
+          console.error("Error al recargar el árbol:", error);
+      }
   };
 
   ElMessageBox({
@@ -509,7 +613,6 @@ const handleEliminar = () => {
     ]),
   }).catch(() => { });
 };
-
 
 const iconosSugeridos = [
   'mdi:leaf', 'mdi:tree', 'mdi:flower', 'mdi:forest', 'mdi:pine-tree', 'mdi:sprout', 'mdi:seed', 'mdi:grass',
@@ -687,10 +790,7 @@ const abrirModalIconos = async () => {
   }
 };
 
-
 const cerrarModalIconos = () => { esModalIconosVisible.value = false; };
-
-
 
 const seleccionarIcono = async (iconName) => {
   try {
@@ -702,14 +802,17 @@ const seleccionarIcono = async (iconName) => {
 
     const nodeId = selectedNode.value.IdCategoriaTaxonomica;
 
-    router.put(`/categorias-taxonomicas/${nodeId}/update-icon`, { RutaIcono: svgContent }, {
-      preserveScroll: true,
-      onSuccess: () => {
+    const response = await axios.put(
+        `/categorias-taxonomicas/${nodeId}/update-icon`, 
+        { RutaIcono: svgContent }
+      );
+
+        await recargaArbol();
+
         mostrarNotificacion("Modificación", "El ícono se ha actualizado correctamente.", "success");
+        
         cerrarModalIconos();
-      },
-      onError: (e) => mostrarNotificacion("Error", Object.values(e).flat().join("\n"), "error"),
-    });
+
   } catch (error) {
     mostrarNotificacion("Error", "No se pudo procesar el ícono.", "error");
   }
@@ -779,6 +882,11 @@ const isCambiarIconoDeshabilitado = computed(() => {
   }
   return true;
 });
+
+  const cerrarDialogo = () => {
+      emit('cerrar');
+  };
+
 </script>
 
 
@@ -800,7 +908,7 @@ const isCambiarIconoDeshabilitado = computed(() => {
                 :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Bajas')"/>
               <CambiarIconoButton @cambiar-icono="abrirModalIconos" toolPosicion="bottom"
                 :disabled="isCambiarIconoDeshabilitado" v-if="hasPermisos(moduloSocat, 'Cambios')"/>
-              <BotonSalir toolPosicion="bottom" />
+              <BotonSalir :accion = "accionActual" toolPosicion="bottom" @salir="cerrarDialogo"/>
             </div>
           </div>
         </div>

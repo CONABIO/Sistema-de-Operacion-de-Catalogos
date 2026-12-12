@@ -270,7 +270,7 @@ class NombresArbolController extends Controller
                                             )
                                         ->groupBy('NombreCategoriaTaxonomica', 'RutaIcono')
                                         ->orderByRaw('IdNivel1 ASC, IdNivel2 ASC, IdNivel3 ASC, IdNivel4 ASC,
-                                                      IdNivel5 ASC, IdNivel6 ASC, IdNivel7 ASC, IdNivel8 ASC
+                                                      IdNivel5 ASC, IdNivel6 ASC, IdNivel7 ASC, IdNivel8 ASC,
                                                       IdNivel9 ASC, IdNivel10 ASC, IdNivel11 ASC, IdNivel12 ASC')
                                         ->get();
         
@@ -411,7 +411,7 @@ class NombresArbolController extends Controller
     public function cargaCategorias(Request $request)
     {
         $ordenamiento = "IdNivel1 ASC, IdNivel2 ASC, IdNivel3 ASC, IdNivel4 ASC,
-                         IdNivel5 ASC, IdNivel6 ASC, IdNivel7 ASC, IdNivel8 ASC
+                         IdNivel5 ASC, IdNivel6 ASC, IdNivel7 ASC, IdNivel8 ASC,
                          IdNivel9 ASC, IdNivel10 ASC, IdNivel1 ASC, IdNivel12 ASC";
 
         if ($request->idNombre === '1') {
