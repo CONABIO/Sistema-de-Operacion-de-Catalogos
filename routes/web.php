@@ -255,6 +255,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/cargar-relaciones',[TipoRelacionController::class, 'cargaRelaciones']);
 
+    Route::get('/cargaCategoriasTax', [CategoriaTaxonomicaController::class, 'cargaCatTax']);
+
     Route::get('categorias-taxonomicas', [CategoriaTaxonomicaController::class, 'index'])
         ->name('categorias-taxonomicas.index');
 

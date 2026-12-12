@@ -49,7 +49,7 @@ class CategoriasTaxonomicas extends Model
     }
 
     //Función para cargar el combo de categorias en caso de nuevo taxon  
-    public function scopeListaCat($query, $categoria){
+    /*public function scopeListaCat($query, $categoria){
       if($categoria->IdNivel4 === 0 && $categoria->IdNivel1 < 7)
       {
         $query->where([['IdNivel1', '=', $categoria->IdNivel1],
@@ -87,5 +87,42 @@ class CategoriasTaxonomicas extends Model
                        ['IdNivel3', '=', '0'],
                        ['EstadoRegistro',true]]);
       }
+    }*/
+    public function scopeListaCat($query, $categoria)
+    {
+        $ultimoNivel = 1;
+
+        // Identificar el último nivel ocupado.
+        for ($i = 1; $i <= 12; $i++) {
+            if ($categoria->{'IdNivel' . $i} > 0) {
+                $ultimoNivel = $i;
+            }
+        }
+
+        return $query->where('EstadoRegistro', true)
+            ->where(function ($consulta) use ($categoria, $ultimoNivel) {
+
+                $consulta->where(function ($q) use ($categoria, $ultimoNivel) {
+
+                    // Los niveles anteriores deben ser iguales.
+                    for ($i = 1; $i < $ultimoNivel; $i++) {
+                        $campo = 'IdNivel' . $i;
+
+                        $q->where($campo, '=', $categoria->$campo);
+                    }
+
+                    // El último nivel ocupado debe ser mayor.
+                    $campo = 'IdNivel' . $ultimoNivel;
+
+                    $q->where($campo, '>', $categoria->$campo);
+
+                })->orWhere(function ($q) use ($categoria) {
+
+                    $q->where('IdNivel1', '=', $categoria->IdNivel1 + 1)
+                      ->where('IdNivel2', '=', $categoria->IdNivel2)
+                      ->where('IdNivel3', '=', 0);
+
+                });
+            });
     }
 }
