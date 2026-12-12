@@ -2,9 +2,9 @@
     <div class = "rel-caract-container">
         <el-card class="box-card">
             <div class="common-layout">
-                <el-container style="height: 72vh;">
+                <el-container style="height: 560px;">
                     <el-main style="padding: 15px; background: #fff; overflow: auto;">
-                        <div style=" margin-bottom: 20px;">
+                        <div style=" margin-bottom: 0px; margin-top: -20px;">
                             <el-row :gutter="21">
                                 <el-switch
                                     v-model="georeferido"
@@ -16,10 +16,10 @@
                                 />
                             </el-row>
                         </div>
-                        <div style="height: 573px; box-shadow: var(--el-border-color-light) 0px 0px 10px">
+                        <div style="height: 500px; box-shadow: var(--el-border-color-light) 0px 0px 10px">
                             <el-splitter>
                                 <el-splitter-panel min="50" size="27%">
-                                    <el-card class="panel-card list-panel" shadow="never" 
+                                    <el-card class="panel-card list-panel" shadow="never"
                                              :class="{ 'card-disabled': arbolDeshabilitado }">
                                         <template #header>
                                             <div class="header-container">
@@ -76,7 +76,7 @@
                                                                     {{ data.Descripcion }}
                                                                 </span>
                                                             </template>
-                                                        </el-tree>                                               
+                                                        </el-tree>
                                                     </div>
                                                 </el-card>
                                             </el-splitter-panel>
@@ -87,14 +87,14 @@
                                                         <div class="header-container">
                                                             <span class="details-header-title">Región</span>
                                                             <div class="header-buscador">
-                                                                <el-input v-model="filterText"  placeholder="Escriba para buscar" clearable 
+                                                                <el-input v-model="filterText"  placeholder="Escriba para buscar" clearable
                                                                           :disabled="buscadorDeshabilitado" @keyup.enter="irAlNodoBuscado" />
                                                             </div>
                                                             <BotonRegiones @click="abrirReg"
                                                                 style="flex-shrink: 0; min-width: max-content;"/>
                                                         </div>
                                                     </template>
-                                                    <div class="demo-tree panel-nombre">                                                        
+                                                    <div class="demo-tree panel-nombre">
                                                         <el-tree v-show="filteredRegionsTree.length" ref="treeRef" :key="treeKey" :data="filteredRegionsTree"
                                                             :props="{ children: 'children', label: 'NombreRegion' }" node-key="IdRegion"
                                                             :current-node-key="selectedNode?.IdRegion" :highlight-current="true" :expand-on-click-node="true"
@@ -104,7 +104,7 @@
                                                                     {{ node.label }}
                                                                 </span>
                                                             </template>
-                                                        </el-tree>                                           
+                                                        </el-tree>
                                                     </div>
                                                 </el-card>
                                             </el-splitter-panel>
@@ -117,12 +117,12 @@
                                             <el-card class="panel-card list-panel" shadow="never">
                                                 <template #header>
                                                     <div class="header-container">
-                                                        <span class="details-header-title">Características asociadas al taxón</span>  
-                                                        <div style="display: flex; gap: 5px; justify-content: flex-end;">   
-                                                            <BotonTraspaso @traspasa="onCreaRelacion" v-if="hasPermisos(moduloSocatCaract, 'Altas')"/> 
+                                                        <span class="details-header-title">Características asociadas al taxón</span>
+                                                        <div style="display: flex; gap: 5px; justify-content: flex-end;">
+                                                            <BotonTraspaso @traspasa="onCreaRelacion" v-if="hasPermisos(moduloSocatCaract, 'Altas')"/>
                                                             <EditarButton  @editar="onEditar" :disabled = "habEdiBorr" v-if="hasPermisos(moduloSocatCaract, 'Cambios')"/>
                                                             <GuardarButton @click="Guardar" :disabled = "habGuardado"
-                                                                            style="flex-shrink: 0; min-width: max-content;" 
+                                                                            style="flex-shrink: 0; min-width: max-content;"
                                                                             v-if="hasPermisos(moduloSocatCaract, 'Cambios')"/>
                                                             <EliminarButton @eliminar="onEliminar" :habActTax = "habEdiBorr" v-if="hasPermisos(moduloSocatCaract, 'Bajas')"/>
                                                             <div>
@@ -135,9 +135,9 @@
                                                                     </el-button>
                                                                 </el-tooltip>
                                                             </div>
-                                                            <BotonTipoDist @click="abrirTipoDist" style="flex-shrink: 0; min-width: max-content;" />    
-                                                        </div>                                                                                 
-                                                    </div>  
+                                                            <BotonTipoDist @click="abrirTipoDist" style="flex-shrink: 0; min-width: max-content;" />
+                                                        </div>
+                                                    </div>
 
                                                 </template>
                                                 <div class="demo-tree panel-nombre">
@@ -145,14 +145,14 @@
                                                             ref="treeCaractRef"
                                                             node-key ="treeKey"
                                                             :props="{ label: 'label', children: 'children' }"
-                                                            @node-click="onCurrentChange"                                                                                                
+                                                            @node-click="onCurrentChange"
                                                             :highlight-current="true"
                                                             class="custom-element-tree">
                                                         <template #default="{ data }">
                                                         <div class="tree-node-wrapper">
                                                                 <Logo class="tree-node-logo" :rutaCategoria="data.biblio" />
                                                                 <span class="nodo-texto">{{ data.label }}</span>
-                                                                <el-select 
+                                                                <el-select
                                                                     v-if="data.tipo === 'region'"
                                                                     v-model="data.tipDistribucion"
                                                                     :disabled = "!(modoEdicion && nodoSeleccionado === data)"
@@ -170,13 +170,13 @@
                                                                 </el-select>
                                                             </div>
                                                         </template>
-                                                    </el-tree>                                               
-                                                </div>                                        
+                                                    </el-tree>
+                                                </div>
                                             </el-card>
                                         </el-splitter-panel>
                                         <el-splitter-panel>
                                              <div
-                                                style="padding: 15px; background: #fff; border-top: 2px solid #eee; height: 100%;">
+                                                style="padding: 5px; background: #fff; border-top: 2px solid #eee; height: 100%;">
                                                 <p
                                                     style="font-size: 13px; color: #333; margin-bottom: 8px; font-weight: bold;">
                                                     {{ tituloObservaciones }}</p>
@@ -187,10 +187,10 @@
                                                 </div>
                                             </div>
                                         </el-splitter-panel>
-                                    </el-splitter>                                   
+                                    </el-splitter>
                                 </el-splitter-panel>
                             </el-splitter>
-                            
+
                         </div>
                     </el-main>
                 </el-container>
@@ -233,7 +233,7 @@
 <script setup>
     import { ref, computed, watch, onMounted, h, onUnmounted, nextTick, onBeforeUnmount } from "vue";
     import TablaFiltrable from "@/Components/Biotica/TablaFiltrable.vue";
-    import BotonTraspaso from '@/Components/Biotica/BtnTraspaso.vue';    
+    import BotonTraspaso from '@/Components/Biotica/BtnTraspaso.vue';
     import BotonSalir from '@/Components/Biotica/SalirButton.vue';
     import NotificacionExitoErrorModal from "@/Components/Biotica/NotificacionExitoErrorModal.vue";
     import CuerpoNombreCom from '@/Pages/Socat/Nombres/CuerpoNombreComun.vue';
@@ -291,20 +291,20 @@
     const dialogResumenCaractSoloVisible = ref(false);
 
     const habEdiBorr = ref(true);
-    const habGuardado = ref(true); 
+    const habGuardado = ref(true);
     const ramaSelecc = ref(null);
-    
-    //Variables declaradas para Tipo de distribucion 
+
+    //Variables declaradas para Tipo de distribucion
     const tablaTipoDist = ref([]);
     const contRegTipDist = ref(0);
     const columnasDefinidasTipoDist = ref([
             { prop: 'Descripcion', label: 'Descripción', minWidth: '120', sortable: true, filtrable: true, align: 'left' }
         ]);
-    const dialogFormVisibleTiposDist = ref(false); 
+    const dialogFormVisibleTiposDist = ref(false);
     const idTipoDist = ref(0);
     const idTipoDistAnt = ref(0);
 
-    //Variables declaradas para caracteristicas 
+    //Variables declaradas para caracteristicas
     const datosCaracteristicas = ref ([]);
     const caractProps = {
         children: 'children',
@@ -344,15 +344,15 @@
         taxonActual: { type: Object, required: true, default: () => ({}) },
     });
 
-    //Variables definidas para enviar mensajes 
+    //Variables definidas para enviar mensajes
     const notificacionTitulo = ref("");
     const notificacionVisible = ref(false);
     const notificacionMensaje = ref("");
     const notificacionTipo = ref("info");
     const notificacionDuracion = ref(5000);
 
-    //Definición de funciones 
-    //Funciones definidas para region 
+    //Definición de funciones
+    //Funciones definidas para region
     //********************************************************************************************* */
     const defaultProps = {
         children: 'children',
@@ -377,7 +377,7 @@
         activePathIds.value = findPathInTree(tiposRegionTreeData.value, data.IdTipoRegion) || [];
 
         await nextTick();
-        
+
         tiposRegionTreeRef.value?.setCurrentKey(data.IdTipoRegion);
 
         if (filteredRegionsTree.value.length > 0) {
@@ -452,8 +452,8 @@
         return filterAndPruneTree(JSON.parse(JSON.stringify(localTreeData.value)));
     });
 
-    const handleManageTiposRegion = () => { 
-        esModalTipoRegionVisible.value = true; 
+    const handleManageTiposRegion = () => {
+        esModalTipoRegionVisible.value = true;
     };
 
     const cerrarModalTipoRegion = () => {
@@ -545,7 +545,7 @@
             if (tiposRegionTreeData.value.length > 0 && (!selectedTipoRegionNode.value || !existeSeleccion)) {
                 seleccionarPrimeroPorDefault();
             }
-        
+
 
             localTreeData.value = JSON.parse(JSON.stringify(respRegiones.data.treeData));
             treeKey.value++;
@@ -568,7 +568,7 @@
         return false;
     });
 
-    //Funcion para buscar el tipo de region en el arbol 
+    //Funcion para buscar el tipo de region en el arbol
     async function irATipoRegion(idTipoRegion) {
 
         const tree = tiposRegionTreeRef.value;
@@ -669,7 +669,7 @@
             );
         }
     };
-    
+
     const abrirReg = async () => {
         dialogFormVisibleReg.value = true;
     }
@@ -756,41 +756,86 @@
 
     //Funciones en general del traslado de datos
     //******************************************************************************************** */
-    const onCreaRelacion = async (data) => {  
+    const onCreaRelacion = async () => {
+    let caracteristica;
+    idNombre.value = props.taxonActual.id;
 
-        let caracteristica;
+    if (modoEdicion.value) {
+        mostrarNotificacion(
+            "Aviso",
+            "Tiene una asociación o edición pendiente. Seleccione el tipo de distribución y guarde, o presione ESC para cancelar.",
+            "warning"
+        );
+        return;
+    }
 
-        idNombre.value = props.taxonActual.id;
+    if (georeferido.value) {
+        if (
+            !idCaracteristica.value || idCaracteristica.value <= 0 ||
+            !selectedNode.value?.IdRegion || !selectedNode.value?.IdTipoRegion
+        ) {
+            mostrarNotificacionError(
+                "Error",
+                "Cuando la característica a relacionar es georreferida, se debe seleccionar característica, tipo de región y región para continuar.",
+                "Error",
+                5000
+            );
+            return;
+        }
 
-        if(georeferido.value){
-            
-            habGuardado.value= false;
-        
-            if(idCaracteristica.value <= 0 || idTipoReg.value.IdTipoRegion <= 0 
-                || idTipoReg.value.IdRegion <=0 ){
-                mostrarNotificacionError(
-                    "Error",
-                    "Cuando la característica a relacionar es georreferida, se debe seleccionar tipo de región y la región para continuar.",
-                    "Error",
-                    5000
+        const regionSel = selectedNode.value;
+        idRegion.value = regionSel.IdRegion;
+        idTipoRegion.value = regionSel.IdTipoRegion;
+        idCatNombre.value = idCaracteristica.value;
+
+        const cadRegion = obtenerRutaRegion(regionSel.IdRegion);
+
+        if (CaracteristicasTaxon.value.length > 0) {
+            caracteristica = CaracteristicasTaxon.value.find(
+                item => String(item.IdCatNombre) === String(idCaracteristica.value)
+            );
+        }
+
+        if (caracteristica) {
+            const regionYaExiste = (caracteristica.Regiones || []).some(
+                r => String(r.IdRegion) === String(regionSel.IdRegion)
+            );
+            if (regionYaExiste) {
+                mostrarNotificacion(
+                    "Aviso",
+                    "La característica seleccionada ya se encuentra asociada con esa región.",
+                    "warning"
                 );
-            } else {
-                idRegion.value = idTipoReg.value.IdRegion;
-                idTipoRegion.value = idTipoReg.value.IdTipoRegion;
-                idCatNombre.value = idCaracteristica.value;
+                return;
+            }
 
-                const cadRegion = obtenerRutaRegion(idTipoReg.value.IdRegion);
-
-                if(CaracteristicasTaxon.value.length > 0)
-                    {
-                    caracteristica = CaracteristicasTaxon.value.find(
-                        item => item.IdCatNombre == idCaracteristica.value
-                    );
+            const nuevaRegion = {
+                IdRegion: regionSel.IdRegion,
+                Region: cadRegion,
+                Observaciones: null,
+                Biblio: {
+                    url: "/storage/images/Libro_Rojo.svg"
+                },
+                TipDistribucion: {
+                    id: null
                 }
+            };
 
-                if(caracteristica) {
-                    const nuevaRegion = {
-                        IdRegion: idTipoReg.value.IdRegion,
+            caracteristica.Regiones.push(nuevaRegion);
+        } else {
+            const cadCaract = obtenerRutaCaracteristica(idCaracteristica.value);
+
+            const nuevaCaract = {
+                BiblioCaract: {
+                    texto: "",
+                    url: "/storage/images/Libro_Rojo.svg"
+                },
+                Caracteristica: cadCaract,
+                IdCatNombre: idCaracteristica.value,
+                Observaciones: "",
+                Regiones: [
+                    {
+                        IdRegion: regionSel.IdRegion,
                         Region: cadRegion,
                         Observaciones: null,
                         Biblio: {
@@ -799,98 +844,85 @@
                         TipDistribucion: {
                             id: null
                         }
-                    };
-
-                    caracteristica.Regiones.push(nuevaRegion);
-
-                }else{
-                    const cadCaract = obtenerRutaCaracteristica(idCaracteristica.value);
-                    
-                    const nuevaCaract = {
-                        BiblioCaract:{
-                            texto:"",
-                            url:"/storage/images/Libro_Rojo.svg"
-                        },
-                        Caracteristica: cadCaract,
-                        IdCatNombre: idCaracteristica.value,
-                        Observaciones:"",
-                        Regiones:[
-                            {
-                                IdRegion: idTipoReg.value.IdRegion,
-                                Region: cadRegion,
-                                Observaciones: null,
-                                Biblio: {
-                                    url: "/storage/images/Libro_Rojo.svg"
-                                },
-                                TipDistribucion: {
-                                    id: null
-                                }
-                            }
-                        ]
                     }
+                ]
+            };
 
-                    if(CaracteristicasTaxon.value.length === 0)
-                    {
-                        CaracteristicasTaxon.value = [];
-                    }
-                    CaracteristicasTaxon.value.push(nuevaCaract);
-                }
-
-                await nextTick();
-
-                const nuevaRegionTree = datosTree.value
-                    .find(item => item.id == idCaracteristica.value)
-                    ?.children.find(
-                        item => item.id == idTipoReg.value.IdRegion
-                );
-
-                if(nuevaRegionTree){
-                    nodoPendiente.value = nuevaRegionTree;
-                    nodoSeleccionado.value = nuevaRegionTree;
-                    modoEdicion.value = true;
-                    arbolDeshabilitado.value = true;
-                }   
+            if (CaracteristicasTaxon.value.length === 0) {
+                CaracteristicasTaxon.value = [];
             }
-        } else if(idCaracteristica.value <= 0){
-                mostrarNotificacionError(
-                        "Error",
-                        "Se debe de seleccionar una caracteristica para continuar",
-                        "Error",
-                        5000
-                    );
-            } else {
+            CaracteristicasTaxon.value.push(nuevaCaract);
+        }
 
-                const params = { idNombre: idNombre.value,
-                                 idCaract: idCaracteristica.value,
-                    };
-                try{
+        habGuardado.value = false;
+        actObsCaractReg.value = false;
+        ObsCaracteristicas.value = "";
+        tituloObservaciones.value = "Observaciones de la región asociada a la característica asociada al taxón.";
 
-                    const response = await axios.post(`/alta-relTaxon-Caract`, params);
+        await nextTick();
 
-                    if(response.status === 200)
-                    {  
-                        mostrarNotificacion('Aviso', response.data.message, 'success');
-                        idCaracteristica.value = 0;
-                        treeCaracteristicas.value.setCurrentKey(null);
+        const nuevaRegionTree = datosTree.value
+            .find(item => String(item.id) === String(idCaracteristica.value))
+            ?.children.find(
+                item => String(item.id) === String(regionSel.IdRegion)
+            );
 
-                        cargaCaractAsocTaxon();
+        if (nuevaRegionTree) {
+            nodoPendiente.value = nuevaRegionTree;
+            nodoSeleccionado.value = nuevaRegionTree;
+            modoEdicion.value = true;
+            arbolDeshabilitado.value = true;
+
+            await nextTick();
+            const tree = treeCaractRef.value;
+            if (tree) {
+                const node = tree.getNode(nuevaRegionTree.treeKey);
+                if (node) {
+                    let parent = node.parent;
+                    while (parent && parent.level > 0) {
+                        parent.expanded = true;
+                        parent = parent.parent;
                     }
+                    await nextTick();
+                    tree.setCurrentKey(nuevaRegionTree.treeKey);
+                    setTimeout(() => {
+                        const el = tree.$el?.querySelector('.el-tree-node.is-current');
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
                 }
-                catch(error){
-                    if (error.response?.status === 422) {
-                        const errorMessages = Object.values(error.response.data.errors).flat();
-                        errorMessages.forEach(msg => {
-                            mostrarNotificacionError(
-                                "Error",
-                                msg,
-                                "Error",
-                                5000
-                            );
-                        });
-                    }
-                }
-            }         
+            }
+        }
+    } else if (!idCaracteristica.value || idCaracteristica.value <= 0) {
+        mostrarNotificacionError(
+            "Error",
+            "Se debe de seleccionar una caracteristica para continuar",
+            "Error",
+            5000
+        );
+    } else {
+        const params = {
+            idNombre: idNombre.value,
+            idCaract: idCaracteristica.value,
+        };
+        try {
+            const response = await axios.post(`/alta-relTaxon-Caract`, params);
+            if (response.status === 200) {
+                mostrarNotificacion('Aviso', response.data.message, 'success');
+                idCaracteristica.value = 0;
+                treeCaracteristicas.value?.setCurrentKey(null);
+                await cargaCaractAsocTaxon();
+            }
+        } catch (error) {
+            if (error.response?.status === 422) {
+                const errorMessages = Object.values(error.response.data.errors).flat();
+                errorMessages.forEach(msg => {
+                    mostrarNotificacionError("Error", msg, "Error", 5000);
+                });
+            }
+        }
     }
+};
+
 
     const mostrarNotificacion = (titulo, mensaje, tipo = "info", duracion = 5000) => {
         notificacionTitulo.value = titulo;
@@ -917,7 +949,7 @@
         emit('cerrar');
     };
 
-    //Funciones para las caracteristicas 
+    //Funciones para las caracteristicas
 
     const cargaCaracteristicas = async() =>{
 
@@ -1010,7 +1042,7 @@
         window.removeEventListener('keydown', manejarEscape );
     });
 
-  
+
     function buscarPorRegion(nodes, idRegion) {
 
         for (const node of nodes) {
@@ -1055,7 +1087,7 @@
 
     //Funcion para marcar la region
     const seleccionarNodo = async (treeRef, id, prefix) => {
- 
+
         await nextTick();
 
         const tree = treeRef.value;
@@ -1095,7 +1127,7 @@
     const onCurrentChange = async(data) => {
 
         ramaSelecc.value = data;
-        
+
         habEdiBorr.value = false;
         if(nodoPendiente.value && modoEdicion.value){
             if(data !== nodoPendiente.value){
@@ -1135,7 +1167,7 @@
         }else if (data.tipo === 'region'){
 
             const idCaract = data.treeKey.split("-")[1];
-            
+
             const region = buscarPorRegion(localTreeData.value, data.id);
 
             const tipoRegion = buscarPorTipoRegion(tiposRegionTreeData.value,  region.IdTipoRegion)
@@ -1151,18 +1183,17 @@
 
             await seleccionarNodo(treeRef, region.IdRegion, 'region-node-');
 
-            await seleccionarNodo(treeCaracteristicas, idCaract, 'caracteristica-node-');
+            await seleccionarNodo(treeCaracteristicas, Number(idCaract), 'caracteristica-node-');
 
-            //irATipoRegion()
             tituloObservaciones.value = "Observaciones de la región asociada a la característica asociada al taxón.";
-            idCaracteristica.value =  data.id;
-            
+            idCaracteristica.value = Number(idCaract);
+
             ObsCaracteristicas.value = data.observaciones;
             if(modoEdicion.value && idTipoDistAnt.value === 0){
                 idTipoDistAnt.value = data.tipDistribucion;
-            }            
+            }
         }
-    }    
+    }
 
     const onEliminar = () => {
 
@@ -1171,22 +1202,22 @@
         try {
             ElMessageBox.close();
 
-            if(ramaSelecc.value.tipo === 'caracteristica'){ 
+            if(ramaSelecc.value.tipo === 'caracteristica'){
                 await axios.delete('/eliminar-Caract-Taxon', { data: {
                                         idNombre: props.taxonActual.id,
-                                        idCaract: ramaSelecc.value.id 
+                                        idCaract: ramaSelecc.value.id
                                     }
-                                });  
+                                });
             }else{
                 const idCaracteristica = ramaSelecc.value.treeKey.split('-')[1];
-              
+
                 await axios.delete('/eliminar-Caract-Taxon-Reg', { data: {
                                         idNombre: props.taxonActual.id,
                                         idCaract: idCaracteristica,
                                         idRegion: ramaSelecc.value.id,
                                         idTipoDist: ramaSelecc.value.tipDistribucion
                                     }
-                                });  
+                                });
             }
 
             const treeKey = ramaSelecc.value.treeKey;
@@ -1265,9 +1296,9 @@
                                  idCatNombre: nodoSeleccionado.value.id,
                                  observaciones: ObsCaracteristicas.value,
                     };
-                
+
                 const resp = await axios.put(`/actualiza-Caract-Taxon`, params);
-                    
+
                 if(resp.status === 200){
                     mostrarNotificacion('Aviso', resp.data.message, 'success');
                     idTipoDist.value = 0;
@@ -1283,8 +1314,8 @@
                     nodoPendiente.value = null;
                     actObsCaractReg.value = true;
                 }
-            }else{                
-                
+            }else{
+
                 const idCaract = nodoSeleccionado.value.treeKey.split("-")[1];
 
                 const params = { idNombre: props.taxonActual.id,
@@ -1294,9 +1325,9 @@
                                  idTipoDistNue: nodoSeleccionado.value.tipDistribucion,
                                  observaciones: ObsCaracteristicas.value
                     }
-                
+
                 const resp = await axios.put(`/actualiza-Caract-Taxon-Reg`, params);
-                
+
                 if(resp.status === 200){
                     mostrarNotificacion('Aviso', resp.data.message, 'success');
                     nodoSeleccionado.value.observaciones = ObsCaracteristicas.value;
@@ -1337,13 +1368,13 @@
                              idTipoDistribucion: idTipoDist.value,
                              observaciones: ObsCaracteristicas.value
                     };
-            
+
             try{
 
                 const response = await axios.post(`/alta-relTaxon-Caract-Reg`, params);
 
                 if(response.status === 200)
-                {  
+                {
                     mostrarNotificacion('Aviso', response.data.message, 'success');
                     idTipoDist.value = 0;
                     idTipoReg.value = null;
@@ -1370,7 +1401,7 @@
                                 );
                             });
                         }
-            }   
+            }
         }
     }
 
@@ -1403,7 +1434,6 @@
         idCaracteristica.value = row.IdCatNombre;
     }
 
-    //Funciones para el tipo de distribucion 
     const cargaTiposDistribucion = async() =>{
 
         const respTipDist = await axios.get('/carga-tipos-distribucion', {
@@ -1413,7 +1443,7 @@
             });
 
         if(respTipDist.status === 200){
-            
+
             tablaTipoDist.value = respTipDist.data;
             contRegTipDist.value = respTipDist.data.length;
         }
@@ -1451,7 +1481,6 @@
         window.removeEventListener('keydown', manejarEscape);
     });
 
-    //Funciones al montado del componente 
     onMounted( async () => {
 
         cargaTiposDistribucion();
@@ -1461,7 +1490,7 @@
         cargaCaracteristicas();
 
         cargaCaractAsocTaxon();
-        
+
     })
 </script>
 
@@ -1477,7 +1506,7 @@
     }
 
     .box-card {
-        width: 100%;
+        width: 103%;
         height: 100%;
         min-width: 0;
         min-height: 0;
@@ -1506,7 +1535,7 @@
         white-space: nowrap;
         font-size: 14px;
     }
-  
+
     .tree-node-logo {
         width: 25px;
         height: 25px;
