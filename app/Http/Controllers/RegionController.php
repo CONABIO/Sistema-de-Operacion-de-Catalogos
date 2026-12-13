@@ -126,7 +126,7 @@ class RegionController extends Controller
 
 
 
-    public function store(Request $request)
+    /*public function store(Request $request)
     {
         $validatedData = $request->validate([
             'NombreRegion' => 'required|string|max:255',
@@ -169,7 +169,84 @@ class RegionController extends Controller
             }
         });
 
-        return back()->with('success', 'Región creada correctamente.');
+        //return back()->with('success', 'Región creada correctamente.');
+        return redirect()->back()
+            ->with([
+                'success' => 'Región creada correctamente.',
+                'newNodeId' => $region->IdRegion
+            ]);
+    }*/
+
+    public function store(Request $request)
+    {
+        $validatedData = $request->validate([
+            'NombreRegion' => 'required|string|max:255',
+            'IdTipoRegion' => 'required|integer',
+            'ClaveRegion' => 'nullable|string|max:255',
+            'Abreviado' => 'nullable|string|max:255',
+            'opcionNivel' => 'required|string|in:raiz,mismo,inferior',
+            'idNodoReferencia' => 'nullable|integer',
+        ]);
+
+        $nuevaRegion = DB::transaction(function () use ($validatedData) {
+
+            $idPadreFinal = null;
+            $nodoReferencia = null;
+
+            if (!empty($validatedData['idNodoReferencia'])) {
+                $nodoReferencia = Region::find(
+                    $validatedData['idNodoReferencia']
+                );
+            }
+
+            if ($validatedData['opcionNivel'] === 'mismo' && $nodoReferencia) {
+
+                $idPadreFinal = $nodoReferencia->IdRegionAsc;
+
+            } elseif ($validatedData['opcionNivel'] === 'inferior' && $nodoReferencia) {
+
+                $idPadreFinal = $nodoReferencia->IdRegion;
+
+            } else {
+
+                $cualquierNodo = Region::first();
+
+                $idPadreFinal = $cualquierNodo
+                    ? $cualquierNodo->IdRegion
+                    : null;
+            }
+
+            $nuevaRegion = Region::create([
+                'NombreRegion' => $validatedData['NombreRegion'],
+                'IdTipoRegion' => $validatedData['IdTipoRegion'],
+                'ClaveRegion' => $validatedData['ClaveRegion'] ?? null,
+                'Abreviado' => $validatedData['Abreviado'] ?? null,
+                'IdRegionAsc' => $idPadreFinal ?? 1,
+                'DatoActivo' => 1,
+                'FechaCaptura' => now(),
+            ]);
+
+            $esHermanoDeRaiz = (
+                $validatedData['opcionNivel'] === 'mismo'
+                && $nodoReferencia
+                && $nodoReferencia->IdRegion == $nodoReferencia->IdRegionAsc
+            );
+
+            if ($validatedData['opcionNivel'] === 'raiz' || $esHermanoDeRaiz) {
+
+                $nuevaRegion->IdRegionAsc = $nuevaRegion->IdRegion;
+
+                $nuevaRegion->save();
+            }
+
+            // Retornar el modelo creado dentro de la transacción.
+            return $nuevaRegion;
+        });
+
+        return back()->with([
+            'success' => 'Región creada correctamente.',
+            'newNodeId' => $nuevaRegion->IdRegion,
+        ]);
     }
 
 

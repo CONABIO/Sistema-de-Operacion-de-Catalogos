@@ -19,6 +19,7 @@ import CuerpoTipoRegion from '@/Pages/Socat/TipoRegion/CuerpoTipoRegion.vue';
 import { Plus, Download } from '@element-plus/icons-vue';
 import BotonTraspaso from '@/Components/Biotica/BtnTraspaso.vue';
 import usePermisos from '@/composables/usePermisos';
+import { ElLoading } from 'element-plus';
 
 const { permisos } = usePermisos();
 const moduloSocat = ref('MnuCatReg');
@@ -27,6 +28,8 @@ const tipoBusqueda = ref('inicia');
 
 const nodoDuplicadoParaSeleccionar = ref(null);
 const nodoPendienteParaSeleccionar = ref(null);
+
+const guardando = ref(false);
 
 const buscarCoincidenciasPorNombreYTipo = (nodes, nombreUpper, idTipoRegion, resultados = []) => {
     for (const node of nodes) {
@@ -43,7 +46,7 @@ const buscarCoincidenciasPorNombreYTipo = (nodes, nombreUpper, idTipoRegion, res
     return resultados;
 };
 
-const seleccionarNodoPendiente = async () => {
+/*const seleccionarNodoPendiente = async () => {
     const pendiente = nodoPendienteParaSeleccionar.value;
     if (!pendiente) return;
     nodoPendienteParaSeleccionar.value = null;
@@ -123,7 +126,7 @@ const seleccionarNodoPendiente = async () => {
             }
         }, 100);
     }, 150);
-};
+};*/
 
 const hasPermisos = (etiqueta, modulo) => {
     const permiso = permisos.find(item => item.NombreModulo === etiqueta);
@@ -624,9 +627,7 @@ const irAlNodoBuscado = async () => {
     }
 };
 
-
-
-function findNodeById(nodes, id) {
+/*function findNodeById(nodes, id) {
     for (const node of nodes) {
         if (node.IdRegion === id) return node;
         if (node.children) {
@@ -634,6 +635,23 @@ function findNodeById(nodes, id) {
             if (found) return found;
         }
     }
+    return null;
+}*/
+
+function findNodeById(nodes, id) {
+    for (const node of nodes) {
+
+        if (String(node.IdRegion) === String(id)) {
+            return node;
+        }
+
+        if (node.children) {
+            const found = findNodeById(node.children, id);
+
+            if (found) return found;
+        }
+    }
+
     return null;
 }
 
@@ -876,35 +894,44 @@ const mostrarNotificacion = (titulo, mensaje, tipo) => {
     notificacionVisible.value = true;
 };
 
-const recargarDatosArbol = async (despuesDeRecargar) => {
-    if (props.modal) {
-        try {
-            const resp = await axios.get('/carga-regiones');
-            if (resp.status === 200) {
-                localTreeData.value = JSON.parse(JSON.stringify(resp.data.treeData || []));
-                tiposRegionTreeData.value = JSON.parse(JSON.stringify(resp.data.tiposDeRegionTree || []));
-                listaTiposDeRegion.value = resp.data.todosLosTiposDeRegion || [];
-                treeKey.value++;
-                await nextTick();
-                if (despuesDeRecargar) await despuesDeRecargar();
-            }
-        } catch (error) {
-            console.error("Error al recargar regiones en modal:", error);
+const recargarDatosArbol = async (despuesDeRecargar = null) => {
+
+    try {
+        const resp = await axios.get('/carga-regiones');
+
+        localTreeData.value = resp.data.treeData || [];
+
+        tiposRegionTreeData.value = resp.data.tiposDeRegionTree || [];
+
+        listaTiposDeRegion.value = resp.data.todosLosTiposDeRegion || [];
+
+        treeKey.value++;
+
+        await nextTick();
+
+        if (despuesDeRecargar) {
+            await despuesDeRecargar();
         }
-    } else {
-        router.reload({
-            only: ['treeDataProp'],
-            onSuccess: async () => {
-                await nextTick();
-                if (despuesDeRecargar) await despuesDeRecargar();
-            }
-        });
+
+    } catch (error) {
+        console.error("Error al recargar regiones:", error);
+
+        mostrarNotificacion(
+            "Aviso",
+            "No se pudo actualizar el árbol de regiones.",
+            "warning"
+        );
     }
 };
 
-
 const guardarDesdeModal = async () => {
+
+ // Impedir múltiples ejecuciones.
+    if (guardando.value) return;
+
     if (!formModalRef.value) return;
+
+    guardando.value = true;
 
     try {
         await formModalRef.value.validate();
@@ -927,14 +954,18 @@ const guardarDesdeModal = async () => {
     }
 
     let listaHermanos = [];
+    
     if (idPadreFinal === 0) {
         listaHermanos = localTreeData.value;
     } else {
         const nodoPadre = findNodeById(localTreeData.value, idPadreFinal);
+        console.log("Este es el nodo padre: ", nodoPadre);
         listaHermanos = nodoPadre?.children || [];
     }
-
+    
     const duplicado = listaHermanos.find(nodo => {
+        console.log("Entre a verificar si hay duplicados");
+
         const mismoNombre = (nodo.NombreRegion || "").trim().toUpperCase() === nombreNuevo;
         const mismaRegion = nodo.IdTipoRegion === tipoRegionActual;
         const noEsElMismo = modoActual === 'editar' ? nodo.IdRegion !== nodoEnModal.value.IdRegion : true;
@@ -953,12 +984,13 @@ const guardarDesdeModal = async () => {
 
 
         mostrarNotificacion("Aviso", mensajeAviso, "warning");
+
+        guardando.value = false;
+
         return;
     }
 
-    const nodoPendienteParaSeleccionar = ref(null);
-
-    const seleccionarNodoPendiente = async () => {
+    /*const seleccionarNodoPendiente = async () => {
         const pendiente = nodoPendienteParaSeleccionar.value;
         if (!pendiente) return;
         nodoPendienteParaSeleccionar.value = null;
@@ -1027,12 +1059,131 @@ const guardarDesdeModal = async () => {
                 }
             }, 100);
         }, 150);
+    };*/
+
+    const seleccionarNodoPendiente = async () => {
+
+        const pendiente = nodoPendienteParaSeleccionar.value;
+
+        if (!pendiente) return;
+
+        
+        let nodoEncontrado = null;
+
+    // Buscar directamente por identificador.
+    if (pendiente.id) {
+        nodoEncontrado = findNodeById(
+            localTreeData.value,
+            pendiente.id
+        );
+    }
+
+    // Buscar por nombre y tipo de región en todo el árbol.
+    if (!nodoEncontrado) {
+
+            const coincidencias = buscarCoincidenciasPorNombreYTipo(
+                localTreeData.value,
+                pendiente.nombre,
+                pendiente.idTipoRegion
+            );
+
+        console.log("Coincidencias encontradas:", coincidencias);
+
+        console.table(coincidencias.map(nodo => ({
+            IdRegion: nodo.IdRegion,
+            NombreRegion: nodo.NombreRegion,
+            IdTipoRegion: nodo.IdTipoRegion,
+            IdRegionAsc: nodo.IdRegionAsc
+        })));
+
+        // Buscar una coincidencia con el mismo ascendente.
+        const coincidenciasPadre = coincidencias.filter(nodo =>
+            Number(nodo.IdRegionAsc) === Number(pendiente.idPadre)
+        );
+
+        if (coincidenciasPadre.length === 1) {
+            nodoEncontrado = coincidenciasPadre[0];
+        } else if (coincidencias.length === 1) {
+            nodoEncontrado = coincidencias[0];
+        }
+    }
+
+    if (!nodoEncontrado) {
+        console.warn("No se encontró la región guardada:", pendiente);
+        return;
+    }
+
+        // Seleccionar el tipo de región en el árbol izquierdo.
+        const nodoTipo = findNodeInTipoRegionTree(
+            tiposRegionTreeData.value,
+            nodoEncontrado.IdTipoRegion
+        );
+
+        if (nodoTipo) {
+            selectedTipoRegionNode.value = nodoTipo;
+
+            activePathIds.value = findPathInTree(
+                tiposRegionTreeData.value,
+                nodoTipo.IdTipoRegion
+            ) || [];
+        }
+
+        // Limpiar los filtros de búsqueda.
+        filterText.value = '';
+        filtroEjecutado.value = '';
+
+        await nextTick();
+
+        tiposRegionTreeRef.value?.setCurrentKey(
+            nodoEncontrado.IdTipoRegion
+        );
+
+        const tree = treeRef.value;
+
+        if (!tree) return;
+
+        tree.filter('');
+
+        const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
+
+        if (!nodeInTree) {
+            console.warn("La región no está visible en el árbol.");
+            return;
+        }
+
+        // Expandir todos los nodos padres.
+        let padre = nodeInTree.parent;
+
+        while (padre && padre.level > 0) {
+            padre.expanded = true;
+            padre = padre.parent;
+        }
+
+        // Seleccionar la nueva región.
+        selectedNode.value = nodeInTree.data;
+
+        tree.setCurrentKey(nodoEncontrado.IdRegion);
+
+        nodoPendienteParaSeleccionar.value = null;
+
+        await nextTick();
+
+        // Desplazar el árbol hasta la región seleccionada.
+        const elemento = document.getElementById(
+            'region-node-' + nodoEncontrado.IdRegion
+        );
+
+        elemento?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
     };
 
     const onSuccess = (page) => {
+
         const nuevoId = modoActual === 'editar'
             ? nodoEnModal.value.IdRegion
-            : (page?.props?.flash?.newNodeId || null);
+            : page?.props?.flash?.newNodeId || null;
 
         nodoPendienteParaSeleccionar.value = {
             id: nuevoId,
@@ -1042,16 +1193,22 @@ const guardarDesdeModal = async () => {
         };
 
         cerrarModalOperacion();
-        const titulo = modoActual === 'editar' ? "Modificación" : "Ingreso";
-        const mensaje = modoActual === 'editar'
-            ? "La región ha sido modificada con éxito."
-            : "La región ha sido ingresada con éxito.";
 
-        mostrarNotificacion(titulo, mensaje, "success");
+        recargarDatosArbol(async () => {
 
-        recargarDatosArbol(seleccionarNodoPendiente);
+            await seleccionarNodoPendiente();
+
+            const titulo = modoActual === 'editar'
+                ? "Modificación"
+                : "Ingreso";
+
+            const mensaje = modoActual === 'editar'
+                ? "La región ha sido modificada con éxito."
+                : "La región ha sido ingresada con éxito.";
+
+            mostrarNotificacion(titulo, mensaje, "success");
+        });
     };
-
 
     const onError = (errors) => {
         mostrarNotificacion("Error", Object.values(errors).flat().join("\n"), "error");
@@ -1076,6 +1233,9 @@ const guardarDesdeModal = async () => {
             onError
         });
     }
+
+    guardando.value = false;
+
 };
 
 
@@ -1237,7 +1397,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
                 <el-tree v-show="filteredRegionsTree.length" ref="treeRef" :key="treeKey" :data="filteredRegionsTree"
                     :props="{ children: 'children', label: 'NombreRegion' }" node-key="IdRegion"
                     :current-node-key="selectedNode?.IdRegion" :highlight-current="true" :expand-on-click-node="true"
-                    @node-click="handleNodeSelected" class="custom-element-tree">
+                    @node-click="handleNodeSelected" class="custom-element-tree" :filter-node-method="filterNodeMethod">
                     <template #default="{ node, data }">
                         <span :id="'region-node-' + data.IdRegion" class="nodo-texto">
                             {{ node.label }}
@@ -1258,7 +1418,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
             </div>
             <div class="dialog-body-container">
                 <div class="form-actions">
-                    <GuardarButton @click="guardarDesdeModal" />
+                    <GuardarButton @click="guardarDesdeModal" :disabled="guardando"/>
                     <BotonSalir accion="cerrar" @salir="cerrarModalOperacion" />
                 </div>
                 <el-form :model="formModal" ref="formModalRef" :rules="modalRules" label-position="top"
