@@ -2375,15 +2375,14 @@ const recargarNombresAsociados = async () => {
     }
 };
 
-
-
-
 const cargaNomComunGlobal = async () => {
+
     const respNomCom = await axios.get('/cargaCatNomComun');
     if (respNomCom.status === 200) {
         tablaNomComun.value = respNomCom.data.data;
         contRegNomCom.value = respNomCom.data.total;
     }
+    
 };
 
 watch(
@@ -2508,6 +2507,7 @@ const cerrarCarac = () => {
 }
 
 const abrirReg = async () => {
+    console.log("Entre a la función para abrir regiones");
     const tienePendiente = regionesNombre.value.some(r => r.esNuevo === true);
     if (tienePendiente) {
         mostrarNotificacion(
@@ -2935,6 +2935,7 @@ const abrirNomCom = () => {
 }
 
 const cerrarNomCom = () => {
+    cargaNomComunGlobal();
     dialogFormVisibleNomCom.value = false;
 }
 
