@@ -1210,6 +1210,7 @@ const guardarDesdeModal = async () => {
         });
     };
 
+
     const onError = (errors) => {
         mostrarNotificacion("Error", Object.values(errors).flat().join("\n"), "error");
     };
