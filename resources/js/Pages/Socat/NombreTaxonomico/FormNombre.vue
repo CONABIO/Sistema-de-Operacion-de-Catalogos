@@ -62,19 +62,33 @@
               </el-col>
           </el-row>
           <el-form-item label = "Nivel taxonómico" prop="catTax" style="max-width: 400px;">
-            <el-select ref="selectNivelTax"
-                       v-model="nombreTax.catTax"  
-                       placeholder = "Nivel taxonómico" 
-                       popper-class="select-verde-dropdown"
-                       :disabled = nivelAct
-                       @change="categoriaAlta">
-              <el-option
-                v-for="item in categorias"
-                      :key="item.id"
-                      :label="item.label"
-                      :value="item.id">
-              </el-option>
-            </el-select>
+            <div style="display: flex; gap: 8px; width: 100%; align-items: center;">
+              <el-select ref="selectNivelTax"
+                        v-model="nombreTax.catTax"  
+                        placeholder = "Nivel taxonómico" 
+                        popper-class="select-verde-dropdown"
+                        :disabled = nivelAct
+                        @change="categoriaAlta">
+                <el-option
+                  v-for="item in categorias"
+                        :key="item.id"
+                        :label="item.label"
+                        :value="item.id">
+                </el-option>
+              </el-select>
+              <el-tooltip class="item" effect="dark" content="Catálogo de Categorias taxonómicas" placement="bottom">
+                  <el-button 
+                            @click="carga_CatTax"
+                            class="btn-cat-tax"
+                            type="primary" 
+                            circle style="background-color: #148A11; border-color: #985ede; margin-left: 10px;"
+                            :disabled = habCatTax>
+                      <img src="/storage/images/icono-CatTax.png" 
+                           class="img-cat-tax"
+                           alt="Categorías taxonómicas" />
+                  </el-button>
+                </el-tooltip>
+            </div> 
           </el-form-item>   
           <el-form-item label = "Estatus: " prop="estatusTax">
             <div>
@@ -371,6 +385,14 @@
       </DialogComSnib>
     </div>
 
+    <div>
+      <DialogComSnib v-model="dialogFormVisibleCatTax" :botCerrar="true" :pressEsc="true">
+        <CatCategTax @cerrar="closeCatTax" :treeDataProp="categoriasCatalogo.treeDataProp"
+                                                  :flatTreeDataProp="categoriasCatalogo.flatTreeDataProp"
+                                                  :accion = "'cerrar'" />
+      </DialogComSnib>
+    </div>
+
     <Teleport to="body">
       <NotificacionExitoErrorModal :visible="notificacionVisible" :titulo="notificacionTitulo"
         :mensaje="notificacionMensaje" :tipo="notificacionTipo" :duracion="notificacionDuracion"
@@ -389,6 +411,7 @@
   import CurpAutorTax from '@/Pages/Socat/Autores/CuerpoAutorTaxon.vue';
   import CurpGruposTax from '@/Pages/Socat/Grupos/CuerpoGrupoTaxon.vue';
   import ComenSnibNom from '@/Pages/Socat/NombreTaxonomico/ComentariosSnibNombre.vue';
+  import CatCategTax from '@/Pages/Socat/Categorias/CuerpoCategoriasTaxonomicas.vue';
   import NuevoButton from '@/Components/Biotica/NuevoButton.vue';
   import EditarButton from '@/Components/Biotica/EditarButton.vue';
   import EliminarButton from '@/Components/Biotica/EliminarButton.vue';
@@ -416,6 +439,8 @@
 
   const selectNivelTax = ref(null);
   const inputNombreTaxon = ref(null);
+
+  const categoriasCatalogo = ref([]);
 
   const hasPermisos = (etiqueta, modulo) => {
       
@@ -499,6 +524,8 @@
 
   const relnomcat = ref(0);
 
+  const habCatTax = ref(true);
+
   const habGuardar = ref(true);
 
   const opcSnib = ref([{
@@ -555,6 +582,7 @@
   const dialogFormVisibleGrupos = ref(false);
   const dialogFormVisibleComentarios = ref(false);
   const dialogFormVisibleAutor = ref(false);
+  const dialogFormVisibleCatTax = ref(false);
 
   const notificacionTitulo = ref('');
   const notificacionMensaje = ref('');
@@ -623,6 +651,12 @@
   });
 
   const autTaxComp = ref('')
+
+  const closeCatTax = () =>{
+    dialogFormVisibleCatTax.value = false;
+    nombreTax.catTax = "";
+    cargaCategorias();
+  }
 
   const recibeAutores = (autores, autoridadTax) =>{
     listAutorTax.value = autores.value;
@@ -734,10 +768,10 @@
 
   };
 
-    const cerrarDialogo = () => {
-          tabInicial.value = "taxon";
-          emit('cerrar');
-    };
+  const cerrarDialogo = () => {
+      tabInicial.value = "taxon";
+      emit('cerrar');
+  };
 
   const carga_Grupos = () => {
     dialogFormVisibleGrupos.value = true;
@@ -825,6 +859,10 @@
       }else {
         console.log("Se presentó un error en la recuperación de los datos");
       }
+    }
+    const response = await axios.get('cargaCategoriasTax');
+    if(response.status === 200){
+      categoriasCatalogo.value = response.data
     }
   };
 
@@ -993,6 +1031,7 @@
     estPubN.value = false;
     listAutores.value = [];
     numEjemp.value = 0;
+    habCatTax.value= false;
 
     tabInicial.value = 'taxon';
 
@@ -1176,6 +1215,10 @@
   const carga_autor = () => {
     dialogFormVisibleAutor.value = true;
   };
+
+  const carga_CatTax = () =>{
+    dialogFormVisibleCatTax.value = true;
+  }
 
   const muestraFiltros = () => {
     nombreTax.nombreAutoridad = autTaxComp.value;
@@ -1837,4 +1880,25 @@
     box-shadow: none !important;
     outline: none !important;
 }
+
+.btn-cat-tax {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0;
+    margin-left: 10px;
+    background-color: transparent;
+    border: none;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.img-cat-tax {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
 </style>
