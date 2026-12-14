@@ -642,7 +642,7 @@ class NombresArbolController extends Controller
 
             return  response()->json([
                 'status' => 200,
-                'message' => 'El taxon se dio de alta con exito',
+                'message' => 'El taxón se dio de alta con éxito.',
                 'nombreNuevo' => $newHijo
             ]);
         } catch (\Exception $e) {
@@ -836,7 +836,7 @@ class NombresArbolController extends Controller
 
             return  response()->json([
                 'status' => 200,
-                'message' => 'El taxon fue modificado con exito',
+                'message' => 'El taxón fue modificado con éxito.',
                 'nombreMod' => $newHijo
             ]);
         } catch (Exception $e) {
@@ -915,7 +915,7 @@ class NombresArbolController extends Controller
 
             return  response()->json([
                 'status' => 200,
-                'message' => 'Los taxones se movieron con exito',
+                'message' => 'Los taxones se movieron con éxito.',
                 'nombre' => $nombres
             ]);
         } catch (\Exception $e) {
@@ -923,7 +923,7 @@ class NombresArbolController extends Controller
             DB::rollback();
             return  response()->json([
                 'status' => 400,
-                'message' => 'No se puede hacer el movimiento del taxon',
+                'message' => 'No se puede hacer el movimiento del taxón.',
             ]);
         }
     }
@@ -980,7 +980,7 @@ class NombresArbolController extends Controller
             return  response()->json([
                 'status' => 200,
                 'Id' => $id,
-                'message' => 'El taxon fue eliminado con exito',
+                'message' => 'El taxón fue eliminado con éxito.',
             ]);
         } else {
             return response()->json([

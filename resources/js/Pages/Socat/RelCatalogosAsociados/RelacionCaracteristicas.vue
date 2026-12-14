@@ -141,7 +141,9 @@
 
                                                 </template>
                                                 <div class="demo-tree panel-nombre">
-                                                    <el-tree :data = "datosTree"
+                                                    <el-tree 
+                                                            v-show="datosTree.length > 0" 
+                                                            :data = "datosTree"
                                                             ref="treeCaractRef"
                                                             node-key ="treeKey"
                                                             :props="{ label: 'label', children: 'children' }"
@@ -149,7 +151,7 @@
                                                             :highlight-current="true"
                                                             class="custom-element-tree">
                                                         <template #default="{ data }">
-                                                        <div class="tree-node-wrapper">
+                                                            <div class="tree-node-wrapper">
                                                                 <Logo class="tree-node-logo" :rutaCategoria="data.biblio" />
                                                                 <span class="nodo-texto">{{ data.label }}</span>
                                                                 <el-select
@@ -171,6 +173,8 @@
                                                             </div>
                                                         </template>
                                                     </el-tree>
+                                                    <el-empty v-if="datosTree.length === 0"
+                                                            description="No hay caracteristicas asociadas" :image-size="60" />
                                                 </div>
                                             </el-card>
                                         </el-splitter-panel>
@@ -202,7 +206,7 @@
                 @close="cerrarNotificacion" />
         </Teleport>
         <DialogForm v-model="esModalTipoRegionVisible" :bot-cerrar="true" :press-esc="true" width="90%">
-            <CuerpoTipoRegion :treeDataProp="tiposRegionTreeData" :flatTreeDataProp="todosLosTiposDeRegion"
+            <CuerpoTipoRegion :treeDataProp="tiposRegionTreeData" :flatTreeDataProp="todosLosTiposDeRegionTree"
                     :isModal="true" @cerrar-modal="cerrarModalTipoRegion" />
         </DialogForm>
         <DialogForm v-model="dialogFormVisibleReg" :botCerrar="true" :pressEsc="false" :width="'83%'">
@@ -535,6 +539,7 @@
 
         if(respRegiones.status === 200)
         {
+
             todosLosTiposDeRegion.value = respRegiones.data.treeData;//respRegiones.data.tiposDeRegionTree;
             todosLosTiposDeRegionTree.value = respRegiones.data.todosLosTiposDeRegion;
             tiposRegionTreeData.value = JSON.parse(JSON.stringify(respRegiones.data.tiposDeRegionTree));
@@ -817,7 +822,7 @@
                     url: "/storage/images/Libro_Rojo.svg"
                 },
                 TipDistribucion: {
-                    id: null
+                    id: 3
                 }
             };
 
@@ -842,7 +847,7 @@
                             url: "/storage/images/Libro_Rojo.svg"
                         },
                         TipDistribucion: {
-                            id: null
+                            id: 3
                         }
                     }
                 ]
@@ -872,6 +877,7 @@
             nodoSeleccionado.value = nuevaRegionTree;
             modoEdicion.value = true;
             arbolDeshabilitado.value = true;
+            idTipoDist.value = nuevaRegionTree.tipDistribucion;
 
             await nextTick();
             const tree = treeCaractRef.value;
@@ -1125,7 +1131,6 @@
     }
 
     const onCurrentChange = async(data) => {
-
         ramaSelecc.value = data;
 
         habEdiBorr.value = false;
@@ -1218,6 +1223,8 @@
                                         idTipoDist: ramaSelecc.value.tipDistribucion
                                     }
                                 });
+
+               cargaCaractAsocTaxon(); 
             }
 
             const treeKey = ramaSelecc.value.treeKey;
@@ -1291,6 +1298,7 @@
 
     const Guardar = async () => {
         if(modoEdic.value){
+            console.log("Estoy entrando a 1");
             if(nodoSeleccionado.value.tipo === "caracteristica"){
                 const params = { idNombre: props.taxonActual.id,
                                  idCatNombre: nodoSeleccionado.value.id,
@@ -1303,7 +1311,7 @@
                     mostrarNotificacion('Aviso', resp.data.message, 'success');
                     idTipoDist.value = 0;
                     idTipoReg.value = null;
-                    idTipoDist.value = 0;
+                    idTipoDist.value = 0 ;
                     idCaracteristica.value = 0;
                     idCatNombre.value = 0;
                     idTipoRegion.value = 0;
@@ -1315,9 +1323,12 @@
                     actObsCaractReg.value = true;
                 }
             }else{
-
                 const idCaract = nodoSeleccionado.value.treeKey.split("-")[1];
 
+                if(idTipoDistAnt.value === 0){
+                    idTipoDistAnt.value = nodoSeleccionado.value.tipDistribucion;
+                }
+                
                 const params = { idNombre: props.taxonActual.id,
                                  idCatNombre: idCaract,
                                  idRegion: nodoSeleccionado.value.id,
@@ -1346,7 +1357,8 @@
                 }
             }
         }else{
-            if(idTipoDist.value <= 0)
+            
+            if(idTipoDist.value <= 0 && georeferido)
             {
                 mostrarNotificacion("Error",
                                     "Debe seleccionar el tipo de distribución del nuevo registro para poder guardar.",
@@ -1360,7 +1372,7 @@
 
                 return;
             }
-
+            
             const params = { idNombre: idNombre.value,
                              idCaract: idCatNombre.value,
                              idTipoRegion: idTipoRegion.value,
@@ -1403,6 +1415,9 @@
                         }
             }
         }
+
+        cargaCaractAsocTaxon();
+        actObsCaractReg.value = true;
     }
 
     const cargaCaractAsocTaxon = async() =>{
@@ -1417,7 +1432,6 @@
         const respCarac = await axios.get('/cargar-caracteristicas');
 
         if(respCarac.status === 200){
-
             flatTreeDataProp.value = respCarac.data.flatTreeDataProp;
             treeDataProp.value = respCarac.data.treeDataProp;
         }

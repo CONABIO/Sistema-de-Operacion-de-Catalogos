@@ -209,7 +209,7 @@ class TraspasoInformacionController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Ocurrio un error durante el traspaso.',
+                'message' => 'Ocurrió un error durante el traspaso.',
                 'error' => $e->getMessage()
             ], 500);
         }        

@@ -164,14 +164,14 @@ class CategoriaTaxonomicaController extends Controller
     {
         if ($categoria_taxonomica->IdCategoriaTaxonomica < 132) {
             throw ValidationException::withMessages([
-                'message' => 'No es posible eliminar esta categoria taxonómica porque es parte de la información del sistema.'
+                'message' => 'No es posible eliminar esta categoría taxonómica porque es parte de la información del sistema.'
             ]);
         }
 
         $tieneHijos = CategoriasTaxonomicas::where('IdAscendente', $categoria_taxonomica->IdCategoriaTaxonomica)->exists();
         if ($tieneHijos) {
             throw ValidationException::withMessages([
-                'message' => 'No se puede eliminar porque tiene categorías dependientes (sub-niveles).'
+                'message' => 'No se puede eliminar porque tiene categorías dependientes (subniveles).'
             ]);
         }
 

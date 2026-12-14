@@ -63,7 +63,7 @@ class RelNomNomComunRegionBiblioController extends Controller
                     ]);
             }
         }
-        return response()->json(['message' => 'Guardado con éxito']);
+        return response()->json(['message' => 'Guardado con éxito.']);
     } catch (\Exception $e) {
         return response()->json([
             'error_real' => $e->getMessage()
@@ -114,7 +114,7 @@ public function asociarBiblioNomComunRegionBloque(Request $request) {
                 }
             }
         }
-        return response()->json(['message' => 'Guardado con éxito']);
+        return response()->json(['message' => 'Guardado con éxito.']);
     }catch(\Exception $e){
         DB::rollBack();
         throw $e;
@@ -153,7 +153,7 @@ public function actualizarObservacion(Request $request) {
                 'FechaCaptura'  => now()
             ]);
 
-        return response()->json(['message' => 'Observación actualizada con éxito'], 200);
+        return response()->json(['message' => 'Observación actualizada con éxito.'], 200);
     } catch (\Exception $e) {
         return response()->json(['error' => $e->getMessage()], 500);
     }
@@ -261,7 +261,7 @@ public function altaRelNomComun(Request $request) {
                 ]);
             return response()->json(['message' => 'Relación creada en la base de datos'], 200);
         }
-        return response()->json(['message' => 'Esta relación ya existe'], 200);
+        return response()->json(['message' => 'Esta relación ya existe.'], 200);
     } catch (\Exception $e) {
         return response()->json(['error' => $e->getMessage()], 500);
     }
@@ -306,7 +306,7 @@ public function eliminarRelacionNomComun(Request $request)
     } catch (\Exception $e) {
         $conn->rollBack();
         return response()->json([
-            'message' => "Error al eliminar en catcentral: " . $e->getMessage()
+            'message' => "Error al eliminar en Catcentral: " . $e->getMessage()
         ], 500);
     }
 }
