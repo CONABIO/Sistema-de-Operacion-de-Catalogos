@@ -2415,7 +2415,7 @@ watch(
                 tablaNomComunAsociados.value = data;
                 nombresAsociadosTaxon.value = data;
             }
-            console.log("Esto es lo que vale tablaNomComunAsociados: ", tablaNomComunAsociados.value)
+            
             if (respRegion.status === 'fulfilled' && respRegion.value.status === 200) {
                 const data = respRegion.value.data;
                 const tiposDistList = tiposDistribucion.value || [];

@@ -51,7 +51,6 @@ class RelNombreCaracteristicasController extends Controller
                                        ->where('IdCatNombre', $request['idCaract'])
                                        ->exists();
 
-
             if(!$existe){
                 
                 $relCaract = RelNombreCatalogo::create([
@@ -65,7 +64,8 @@ class RelNombreCaracteristicasController extends Controller
                 'IdNombre' => $request['idNombre'],
                 'IdCatNombre' => $request['idCaract'],
                 'IdRegion' => $request['idRegion'], 
-                'IdTipoDistribucion' => $request['idTipoDistribucion']
+                'IdTipoDistribucion' => $request['idTipoDistribucion'],
+                'Observaciones' => $request['observaciones']
             ]);
 
             DB::commit();
