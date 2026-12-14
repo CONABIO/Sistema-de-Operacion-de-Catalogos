@@ -146,7 +146,15 @@ class Nombre extends Model
                         'CategoriaTaxonomica.IdNivel2',
                         'CategoriaTaxonomica.IdNivel1',
                         'CategoriaTaxonomica.IdNivel3',
-                        'CategoriaTaxonomica.IdNivel4'
+                        'CategoriaTaxonomica.IdNivel4',
+                        'CategoriaTaxonomica.IdNivel5',
+                        'CategoriaTaxonomica.IdNivel6',
+                        'CategoriaTaxonomica.IdNivel7',
+                        'CategoriaTaxonomica.IdNivel8',
+                        'CategoriaTaxonomica.IdNivel9',
+                        'CategoriaTaxonomica.IdNivel10',
+                        'CategoriaTaxonomica.IdNivel11',
+                        'CategoriaTaxonomica.IdNivel12'
                     )
                     ->whereIn('SCAT.IdGrupoSCAT', $catalog)
                     ->whereIn('Nombre.IdCategoriaTaxonomica', $categ)
@@ -168,6 +176,14 @@ class Nombre extends Model
                     ->orderBy('CategoriaTaxonomica.IdNivel1')
                     ->orderBy('CategoriaTaxonomica.IdNivel3')
                     ->orderBy('CategoriaTaxonomica.IdNivel4')
+                    ->orderBy('CategoriaTaxonomica.IdNivel5')
+                    ->orderBy('CategoriaTaxonomica.IdNivel6')
+                    ->orderBy('CategoriaTaxonomica.IdNivel7')
+                    ->orderBy('CategoriaTaxonomica.IdNivel8')
+                    ->orderBy('CategoriaTaxonomica.IdNivel9')
+                    ->orderBy('CategoriaTaxonomica.IdNivel10')
+                    ->orderBy('CategoriaTaxonomica.IdNivel11')
+                    ->orderBy('CategoriaTaxonomica.IdNivel12')
                     ->orderBy('Nombre.IdNombre');
         }
         return $query;
@@ -183,7 +199,15 @@ class Nombre extends Model
                                 'CategoriaTaxonomica.IdNivel2',
                                 'CategoriaTaxonomica.IdNivel1',
                                 'CategoriaTaxonomica.IdNivel3',
-                                'CategoriaTaxonomica.IdNivel4'
+                                'CategoriaTaxonomica.IdNivel4',
+                                'CategoriaTaxonomica.IdNivel5',
+                                'CategoriaTaxonomica.IdNivel6',
+                                'CategoriaTaxonomica.IdNivel7',
+                                'CategoriaTaxonomica.IdNivel8',
+                                'CategoriaTaxonomica.IdNivel9',
+                                'CategoriaTaxonomica.IdNivel10',
+                                'CategoriaTaxonomica.IdNivel11',
+                                'CategoriaTaxonomica.IdNivel12'
                             )
                           ->whereIn('SCAT.IdGrupoSCAT', $catalog)
                           ->whereIn('Nombre.IdCategoriaTaxonomica', $categ)
@@ -206,6 +230,14 @@ class Nombre extends Model
                           ->orderBy('CategoriaTaxonomica.IdNivel1')
                           ->orderBy('CategoriaTaxonomica.IdNivel3')
                           ->orderBy('CategoriaTaxonomica.IdNivel4')
+                          ->orderBy('CategoriaTaxonomica.IdNivel5')
+                          ->orderBy('CategoriaTaxonomica.IdNivel6')
+                          ->orderBy('CategoriaTaxonomica.IdNivel7')
+                          ->orderBy('CategoriaTaxonomica.IdNivel8')
+                          ->orderBy('CategoriaTaxonomica.IdNivel9')
+                          ->orderBy('CategoriaTaxonomica.IdNivel10')
+                          ->orderBy('CategoriaTaxonomica.IdNivel11')
+                          ->orderBy('CategoriaTaxonomica.IdNivel12')
                           ->orderBy('Nombre.IdNombre');
         }
         return $query;
@@ -223,7 +255,15 @@ class Nombre extends Model
                 ->orderBy('Nombre.NombreCompleto')
                 ->orderBy('CategoriaTaxonomica.IdNivel1')
                 ->orderBy('CategoriaTaxonomica.IdNivel3')
-                ->orderBy('CategoriaTaxonomica.IdNivel4');
+                ->orderBy('CategoriaTaxonomica.IdNivel4')
+                ->orderBy('CategoriaTaxonomica.IdNivel5')
+                ->orderBy('CategoriaTaxonomica.IdNivel6')
+                ->orderBy('CategoriaTaxonomica.IdNivel7')
+                ->orderBy('CategoriaTaxonomica.IdNivel8')
+                ->orderBy('CategoriaTaxonomica.IdNivel9')
+                ->orderBy('CategoriaTaxonomica.IdNivel10')
+                ->orderBy('CategoriaTaxonomica.IdNivel11')
+                ->orderBy('CategoriaTaxonomica.IdNivel12');
         }
         return $query;
     }

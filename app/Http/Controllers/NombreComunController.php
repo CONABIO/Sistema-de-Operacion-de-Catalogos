@@ -168,14 +168,14 @@ class NombreComunController extends Controller
 
         if (!$nombreComun) {
             Log::warning("Nombre Común no encontrado con ID: {$IdNomComun}");
-            return response()->json(['message' => 'Nombre Común no encontrado'], 404);
+            return response()->json(['message' => 'Nombre común no encontrado'], 404);
         }
 
         try {
             $tieneBiblio = RelNomNomComunRegionBiblio::where('IdNomComun', $IdNomComun)->exists();
             if ($tieneBiblio) {
                 return response()->json([
-                    'message' => 'No se puede eliminar el nombre común tiene referencias bibliográficas asociadas.',
+                    'message' => 'No se puede eliminar el nombre común; tiene referencias bibliográficas asociadas.',
                     'origen' => 'RelNomNomComunRegionBiblio'
                 ], 409);
             }
@@ -183,7 +183,7 @@ class NombreComunController extends Controller
             $tieneRegion = RelNomNomComunRegion::where('IdNomComun', $IdNomComun)->exists();
             if ($tieneRegion) {
                 return response()->json([
-                    'message' => 'No se puede eliminar el nombre común está asignado a nombres taxonómicos y/o regiones.',
+                    'message' => 'No es posible eliminar el nombre común seleccionado, ya que está asociado a un nombre científico.',
                     'origen' => 'RelNomNomComunRegion'
                 ], 409);
             }
@@ -194,7 +194,7 @@ class NombreComunController extends Controller
 
         } catch (\Exception $e) {
             Log::error("Error al eliminar Nombre Común con ID: {$IdNomComun}: {$e->getMessage()}");
-            return response()->json(['message' => 'Error al eliminar Nombre Común'], 500);
+            return response()->json(['message' => 'Error al eliminar nombre común'], 500);
         }
     }
 
@@ -321,7 +321,7 @@ public function relaciones($IdNomComun)
         $nombreComun = NomComun::find($IdNomComun);
 
         if (!$nombreComun) {
-            return response()->json(['message' => 'Nombre Común no encontrado'], 404);
+            return response()->json(['message' => 'Nombre común no encontrado'], 404);
         }
 
         $relaciones = RelNomNomComunRegion::from('RelNomNomComunRegion as rnncr')

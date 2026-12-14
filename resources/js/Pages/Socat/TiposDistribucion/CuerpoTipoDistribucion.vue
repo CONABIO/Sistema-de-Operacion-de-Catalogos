@@ -67,6 +67,7 @@ const irAlRegistroEspecifico = async (idEncontrado) => {
                 tablaRef.value.forzarFocoFilaVerde();
             }
         }
+    }
     } catch (err) {
         console.error("Error al redirigir:", err);
     }

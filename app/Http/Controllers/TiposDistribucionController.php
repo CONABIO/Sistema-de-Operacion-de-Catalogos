@@ -52,7 +52,7 @@ class TiposDistribucionController extends Controller
         $tipoDistribucion = TipoDistribucion::find($id);
 
         if (!$tipoDistribucion) {
-            return response()->json(['message' => 'TipoDistribucion no encontrado'], 404);
+            return response()->json(['message' => 'Tipo de distribución no encontrado'], 404);
         }
 
         return response()->json($tipoDistribucion);
@@ -85,7 +85,7 @@ class TiposDistribucionController extends Controller
 
             return response()->json([
                 'data' => $tipoDistribucion,
-                'message' => 'Tipo de distribución creado exitosamente',
+                'message' => 'Tipo de distribución creado exitosamente.',
             ], 201);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Error al crear'], 500);
@@ -115,7 +115,7 @@ class TiposDistribucionController extends Controller
         try {
             $tipoDistribucion->Descripcion = $request->input('Descripcion');
             $tipoDistribucion->save();
-            return response()->json(['data' => $tipoDistribucion, 'message' => 'Actualizado exitosamente'], 200);
+            return response()->json(['data' => $tipoDistribucion, 'message' => 'Actualizado exitosamente.'], 200);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Error al actualizar'], 500);
         }
@@ -166,7 +166,7 @@ public function destroy($IdTipoDistribucion)
 
                 if ($enNombreRegion) {
                     return response()->json([
-                        'message' => 'El tipo de distribución que seleccionó, no es posible eliminarlo ya que está asociado a la información nomenclatural.',
+                        'message' => 'El tipo de distribución que seleccionó no es posible eliminarlo, ya que está asociado a la información nomenclatural.',
                         'origen' => 'RelNombreRegion'
                     ], 409);
                 }
@@ -179,14 +179,14 @@ public function destroy($IdTipoDistribucion)
 
                 if ($enNombreCatRegion) {
                     return response()->json([
-                        'message' => 'No se puede eliminar el tipo de distribución está asignado a catálogos de especies por región.',
+                        'message' => 'No se puede eliminar; el tipo de distribución está asignado a catálogos de especies por región.',
                         'origen' => 'RelNombreCatalogoRegion'
                     ], 409);
                 }
             }
             $tipoDistribucion->delete();
             return response()->json([
-                'message' => 'Tipo de distribución eliminado exitosamente'
+                'message' => 'Tipo de distribución eliminado exitosamente.'
             ], 200);
 
         } catch (\Exception $e) {

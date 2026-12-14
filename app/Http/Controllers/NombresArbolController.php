@@ -269,7 +269,9 @@ class NombresArbolController extends Controller
                                                 DB::raw('group_concat(IdCategoriaTaxonomica) as value')
                                             )
                                         ->groupBy('NombreCategoriaTaxonomica', 'RutaIcono')
-                                        ->orderByRaw('IdNivel1 ASC, IdNivel2 ASC, IdNivel3 ASC, IdNivel4 ASC')
+                                        ->orderByRaw('IdNivel1 ASC, IdNivel2 ASC, IdNivel3 ASC, IdNivel4 ASC,
+                                                      IdNivel5 ASC, IdNivel6 ASC, IdNivel7 ASC, IdNivel8 ASC,
+                                                      IdNivel9 ASC, IdNivel10 ASC, IdNivel11 ASC, IdNivel12 ASC')
                                         ->get();
         
         return $categ;
@@ -408,7 +410,9 @@ class NombresArbolController extends Controller
     //Carga lista de categorias taxonomicas descendentes 
     public function cargaCategorias(Request $request)
     {
-        $ordenamiento = "IdNivel1 ASC, IdNivel2 ASC, IdNivel3 ASC, IdNivel4 ASC";
+        $ordenamiento = "IdNivel1 ASC, IdNivel2 ASC, IdNivel3 ASC, IdNivel4 ASC,
+                         IdNivel5 ASC, IdNivel6 ASC, IdNivel7 ASC, IdNivel8 ASC,
+                         IdNivel9 ASC, IdNivel10 ASC, IdNivel1 ASC, IdNivel12 ASC";
 
         if ($request->idNombre === '1') {
             $categorias = CategoriasTaxonomicas::where('IdAscendente', '=', $request->idNombre)
@@ -638,7 +642,7 @@ class NombresArbolController extends Controller
 
             return  response()->json([
                 'status' => 200,
-                'message' => 'El taxon se dio de alta con exito',
+                'message' => 'El taxón se dio de alta con éxito.',
                 'nombreNuevo' => $newHijo
             ]);
         } catch (\Exception $e) {
@@ -832,7 +836,7 @@ class NombresArbolController extends Controller
 
             return  response()->json([
                 'status' => 200,
-                'message' => 'El taxon fue modificado con exito',
+                'message' => 'El taxón fue modificado con éxito.',
                 'nombreMod' => $newHijo
             ]);
         } catch (Exception $e) {
@@ -911,7 +915,7 @@ class NombresArbolController extends Controller
 
             return  response()->json([
                 'status' => 200,
-                'message' => 'Los taxones se movieron con exito',
+                'message' => 'Los taxones se movieron con éxito.',
                 'nombre' => $nombres
             ]);
         } catch (\Exception $e) {
@@ -919,7 +923,7 @@ class NombresArbolController extends Controller
             DB::rollback();
             return  response()->json([
                 'status' => 400,
-                'message' => 'No se puede hacer el movimiento del taxon',
+                'message' => 'No se puede hacer el movimiento del taxón.',
             ]);
         }
     }
@@ -976,7 +980,7 @@ class NombresArbolController extends Controller
             return  response()->json([
                 'status' => 200,
                 'Id' => $id,
-                'message' => 'El taxon fue eliminado con exito',
+                'message' => 'El taxón fue eliminado con éxito.',
             ]);
         } else {
             return response()->json([
@@ -1098,6 +1102,14 @@ class NombresArbolController extends Controller
             ->orderBy("{$categoriasTable}.IdNivel2", 'asc')
             ->orderBy("{$categoriasTable}.IdNivel3", 'asc')
             ->orderBy("{$categoriasTable}.IdNivel4", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel5", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel6", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel7", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel8", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel9", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel10", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel11", 'asc')
+            ->orderBy("{$categoriasTable}.IdNivel12", 'asc')
             ->select("{$nombreTable}.*")
             ->get();
         $formattedNombres = $nombres->map(function ($nombre) {

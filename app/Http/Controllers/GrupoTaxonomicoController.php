@@ -141,7 +141,7 @@ class GrupoTaxonomicoController extends Controller
 
             return response()->json([
                 'status' => 200,
-                'message' => 'El grupo scat se dio de alta con éxito',
+                'message' => 'El grupo scat se dio de alta con éxito.',
                 'grupo' => $grupoScat
             ], 200);
         } catch (Exception $e) {
@@ -171,7 +171,7 @@ class GrupoTaxonomicoController extends Controller
             $grupoTaxonomico->GrupoAbreviado = $request->input('GrupoAbreviado');
             $grupoTaxonomico->GrupoSNIB = $request->input('GrupoSNIB');
             $grupoTaxonomico->save();
-            return response()->json(['data' => $grupoTaxonomico, 'message' => 'Actualizado con éxito'], 200);
+            return response()->json(['data' => $grupoTaxonomico, 'message' => 'Actualizado con éxito.'], 200);
         } catch (Exception $e) {
             return response()->json(['message' => 'Error'], 500);
         }

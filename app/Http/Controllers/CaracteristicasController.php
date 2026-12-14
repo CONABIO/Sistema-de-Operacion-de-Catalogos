@@ -191,7 +191,7 @@ private function mapeoRegiones($listaReg, $regIndexadas, $origenDatos){
         if(isset($valor->IdTipoDistribucion) || isset($valor->id_tipo)){
             $tipDist = [
                 'id'    => $valor->IdTipoDistribucion ?? $valor->id_tipo,
-                'label' => $valor->TipoDist ?? $valor->descripcion ?? 'Sin tipo' // IMPORTANTE: 'label'
+                'label' => $valor->TipoDist ?? $valor->descripcion ?? 'Sin tipo'
             ];
         }
 
@@ -280,7 +280,7 @@ private function mapeoRegiones($listaReg, $regIndexadas, $origenDatos){
 
         if ($nodo->tieneHijos()) {
             return response()->json([
-                'message' => 'No es posible eliminar el elemento seleccionado ya que tiene características subordinadas.'
+                'message' => 'No es posible eliminar el elemento seleccionado, ya que tiene características subordinadas.'
             ], 409);
         }
 
@@ -318,7 +318,7 @@ private function mapeoRegiones($listaReg, $regIndexadas, $origenDatos){
 
             if ($enRegion) {
                 return response()->json([
-                    'message' => 'No es posible eliminar la característica porque está asignada a taxones por región.'
+                    'message' => 'No es posible eliminar la característica, ya que está asociada a relaciones del tipo taxón-característica o taxón-característica-región.'
                 ], 409);
             }
         }

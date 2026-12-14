@@ -26,7 +26,7 @@ class RelNombreRegionController extends Controller
             ]
         );
 
-        return response()->json(['message' => 'Guardado con éxito'], 200);
+        return response()->json(['message' => 'Guardado con éxito.'], 200);
     }
 
 
