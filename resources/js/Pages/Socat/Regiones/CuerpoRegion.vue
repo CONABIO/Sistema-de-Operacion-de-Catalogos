@@ -1251,6 +1251,67 @@ const guardarDesdeModal = async () => {
             "Ocurrió un error al procesar la región.",
             "error"
         );
+
+        elemento?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+    };
+
+    const onSuccess = (page) => {
+
+        const nuevoId = modoActual === 'editar'
+            ? nodoEnModal.value.IdRegion
+            : page?.props?.flash?.newNodeId || null;
+
+        nodoPendienteParaSeleccionar.value = {
+            id: nuevoId,
+            nombre: nombreNuevo,
+            idTipoRegion: tipoRegionActual,
+            idPadre: idPadreFinal
+        };
+
+        cerrarModalOperacion();
+
+        recargarDatosArbol(async () => {
+
+            await seleccionarNodoPendiente();
+
+            const titulo = modoActual === 'editar'
+                ? "Modificación"
+                : "Ingreso";
+
+            const mensaje = modoActual === 'editar'
+                ? "La región ha sido modificada con éxito."
+                : "La región ha sido ingresada con éxito.";
+
+            mostrarNotificacion(titulo, mensaje, "success");
+        });
+    };
+
+
+    const onError = (errors) => {
+        mostrarNotificacion("Error", Object.values(errors).flat().join("\n"), "error");
+    };
+
+    if (modoActual === "editar") {
+        router.put(`/regiones/${nodoEnModal.value.IdRegion}`, formModal.value, {
+            preserveState: true,
+            onSuccess,
+            onError
+        });
+    } else {
+        const payload = {
+            ...formModal.value,
+            IdRegionAsc: idPadreFinal,
+            opcionNivel: opcionNivel.value,
+            idNodoReferencia: selectedNode.value ? selectedNode.value.IdRegion : null
+        };
+        router.post("/regiones", payload, {
+            preserveState: true,
+            onSuccess,
+            onError
+        });
     }
 };
 
