@@ -200,8 +200,6 @@ const modalRules = {
 };
 
 const abrirModalParaInsertar = () => {
-  console.log("Esto es lo que vale selectedNode: ", selectedNode.value);
-  
   modalMode.value = "insertar";
   formModal.value = { NombreCategoriaTaxonomica: "" };
   // opcionNivel.value = selectedNode.value ? "mismo" : "raiz";
@@ -249,7 +247,7 @@ const cerrarModalOperacion = () => {
 
 
 const guardarDesdeModal = async () => {
-  
+  console.log("Esto es lo que vale selectedNode id nivel12: ", selectedNode.value.IdNivel12);
   if(opcionNivel.value === "" && modalMode.value != 'editar')
   {
     mostrarNotificacionError(
@@ -260,6 +258,8 @@ const guardarDesdeModal = async () => {
 
     return;
   }
+
+  //if(opcionNivel.value.IdNivel12)
 
   if (!formModalRef.value) return;
   const isValid = await formModalRef.value.validate().catch(() => false);
@@ -352,6 +352,16 @@ const guardarDesdeModal = async () => {
     };
 
     if (nodoParaCalcular && opcionNivel.value === 'inferior') {
+      if(nodoParaCalcular.IdNivel12 > 0)
+      {
+        mostrarNotificacionError(
+          "Aviso",
+          `Profundidad máxima de niveles excedida.`,
+          "error",
+        );
+
+        return;
+      }
       expandedNodeIds.value.add(nodoParaCalcular.IdCategoriaTaxonomica);
     }
 

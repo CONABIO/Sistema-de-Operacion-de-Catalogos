@@ -926,7 +926,7 @@ const recargarDatosArbol = async (despuesDeRecargar = null) => {
 
 const guardarDesdeModal = async () => {
 
- // Impedir múltiples ejecuciones.
+    // Impedir múltiples ejecuciones.
     if (guardando.value) return;
 
     if (!formModalRef.value) return;
@@ -936,306 +936,322 @@ const guardarDesdeModal = async () => {
     try {
         await formModalRef.value.validate();
     } catch (error) {
-        return;
-    }
 
-    const nombreNuevo = (formModal.value.NombreRegion || "").trim().toUpperCase();
-    const modoActual = modalMode.value;
-    const tipoRegionActual = formModal.value.IdTipoRegion;
-    let idPadreFinal = 0;
-    if (modoActual === "insertar") {
-        if (opcionNivel.value === "mismo" && selectedNode.value) {
-            idPadreFinal = selectedNode.value.IdRegionAsc || 0;
-        } else if (opcionNivel.value === "inferior" && selectedNode.value) {
-            idPadreFinal = selectedNode.value.IdRegion;
-        }
-    } else {
-        idPadreFinal = nodoEnModal.value.IdRegionAsc || 0;
-    }
-
-    let listaHermanos = [];
-    
-    if (idPadreFinal === 0) {
-        listaHermanos = localTreeData.value;
-    } else {
-        const nodoPadre = findNodeById(localTreeData.value, idPadreFinal);
-        console.log("Este es el nodo padre: ", nodoPadre);
-        listaHermanos = nodoPadre?.children || [];
-    }
-    
-    const duplicado = listaHermanos.find(nodo => {
-        console.log("Entre a verificar si hay duplicados");
-
-        const mismoNombre = (nodo.NombreRegion || "").trim().toUpperCase() === nombreNuevo;
-        const mismaRegion = nodo.IdTipoRegion === tipoRegionActual;
-        const noEsElMismo = modoActual === 'editar' ? nodo.IdRegion !== nodoEnModal.value.IdRegion : true;
-
-        return mismoNombre && mismaRegion && noEsElMismo;
-    });
-
-    if (duplicado) {
-        nodoDuplicadoParaSeleccionar.value = duplicado;
-
-        cerrarModalOperacion();
-
-        const mensajeAviso = nombreNuevo === 'ND'
-            ? `La región ingresada ya existe en este nivel.`
-            : `La región ingresada ya existe en este nivel.`;
-
-
-        mostrarNotificacion("Aviso", mensajeAviso, "warning");
-
+        // Liberar el botón si falla la validación.
         guardando.value = false;
-
         return;
     }
 
-    /*const seleccionarNodoPendiente = async () => {
-        const pendiente = nodoPendienteParaSeleccionar.value;
-        if (!pendiente) return;
-        nodoPendienteParaSeleccionar.value = null;
+    try {
 
-        let nodoEncontrado = null;
+        const nombreNuevo = (formModal.value.NombreRegion || "")
+            .trim()
+            .toUpperCase();
 
-        if (pendiente.id) {
-            nodoEncontrado = findNodeById(localTreeData.value, pendiente.id);
+        const modoActual = modalMode.value;
+        const tipoRegionActual = formModal.value.IdTipoRegion;
+
+        let idPadreFinal = 0;
+
+        if (modoActual === "insertar") {
+            
+            if (opcionNivel.value === "mismo" && selectedNode.value) {
+                idPadreFinal = selectedNode.value.IdRegionAsc || 0;
+            } else if (                
+                opcionNivel.value === "inferior" &&
+                selectedNode.value
+            ) {
+                idPadreFinal = selectedNode.value.IdRegion;
+            }
+
+        } else {
+
+            idPadreFinal = nodoEnModal.value.IdRegionAsc || 0;
         }
 
-        if (!nodoEncontrado) {
-            const idPadre = pendiente.idPadreReal ?? pendiente.idPadre;
-            let listaHermanos = [];
-            if (!idPadre || idPadre === 0) {
-                listaHermanos = localTreeData.value;
-            } else {
-                const nodoPadre = findNodeById(localTreeData.value, idPadre);
-                listaHermanos = nodoPadre?.children || [];
-            }
+        let listaHermanos = [];
 
-            nodoEncontrado = listaHermanos.find(n =>
-                (n.NombreRegion || "").trim().toUpperCase() === pendiente.nombre &&
-                Number(n.IdTipoRegion) === Number(pendiente.idTipoRegion)
-            );
-        }
+        if (Number(idPadreFinal) === Number(selectedNode.value.IdRegion) 
+                    && opcionNivel.value === "mismo") {
 
-        if (!nodoEncontrado) return;
+            listaHermanos = localTreeData.value;
 
-        if (selectedTipoRegionNode.value?.IdTipoRegion !== nodoEncontrado.IdTipoRegion) {
-            const nodoTipo = findNodeInTipoRegionTree(tiposRegionTreeData.value, nodoEncontrado.IdTipoRegion);
-            if (nodoTipo) {
-                selectedTipoRegionNode.value = nodoTipo;
-                activePathIds.value = findPathInTree(tiposRegionTreeData.value, nodoTipo.IdTipoRegion) || [];
-            }
-        }
-
-        filterText.value = '';
-        await nextTick();
-
-        setTimeout(() => {
-            if (selectedTipoRegionNode.value) {
-                tiposRegionTreeRef.value?.setCurrentKey(selectedTipoRegionNode.value.IdTipoRegion);
-            }
-
-            const tree = treeRef.value;
-            if (!tree) return;
-
-            const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
-            if (nodeInTree) {
-                let p = nodeInTree.parent;
-                while (p && p.level > 0) {
-                    p.expanded = true;
-                    p = p.parent;
-                }
-                selectedNode.value = nodeInTree.data;
-                tree.setCurrentKey(nodoEncontrado.IdRegion);
-            } else {
-                selectedNode.value = nodoEncontrado;
-                tree.setCurrentKey(nodoEncontrado.IdRegion);
-            }
-
-            setTimeout(() => {
-                const el = document.getElementById('region-node-' + nodoEncontrado.IdRegion);
-                if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }, 100);
-        }, 150);
-    };*/
-
-    const seleccionarNodoPendiente = async () => {
-
-        const pendiente = nodoPendienteParaSeleccionar.value;
-
-        if (!pendiente) return;
-
-        
-        let nodoEncontrado = null;
-
-    // Buscar directamente por identificador.
-    if (pendiente.id) {
-        nodoEncontrado = findNodeById(
-            localTreeData.value,
-            pendiente.id
-        );
-    }
-
-    // Buscar por nombre y tipo de región en todo el árbol.
-    if (!nodoEncontrado) {
-
-            const coincidencias = buscarCoincidenciasPorNombreYTipo(
+        } else {
+            const nodoPadre = findNodeById(
                 localTreeData.value,
-                pendiente.nombre,
-                pendiente.idTipoRegion
+                idPadreFinal
             );
 
-        console.log("Coincidencias encontradas:", coincidencias);
-
-        console.table(coincidencias.map(nodo => ({
-            IdRegion: nodo.IdRegion,
-            NombreRegion: nodo.NombreRegion,
-            IdTipoRegion: nodo.IdTipoRegion,
-            IdRegionAsc: nodo.IdRegionAsc
-        })));
-
-        // Buscar una coincidencia con el mismo ascendente.
-        const coincidenciasPadre = coincidencias.filter(nodo =>
-            Number(nodo.IdRegionAsc) === Number(pendiente.idPadre)
-        );
-
-        if (coincidenciasPadre.length === 1) {
-            nodoEncontrado = coincidenciasPadre[0];
-        } else if (coincidencias.length === 1) {
-            nodoEncontrado = coincidencias[0];
+            listaHermanos = nodoPadre?.children || [];
         }
-    }
+        console.log("Esta es la lista de hermanos");
+        // Verificar si existe una región duplicada.
+        const duplicado = listaHermanos.find(nodo => {
 
-    if (!nodoEncontrado) {
-        console.warn("No se encontró la región guardada:", pendiente);
-        return;
-    }
+            const mismoNombre =
+                (nodo.NombreRegion || "").trim().toUpperCase()
+                === nombreNuevo;
 
-        // Seleccionar el tipo de región en el árbol izquierdo.
-        const nodoTipo = findNodeInTipoRegionTree(
-            tiposRegionTreeData.value,
-            nodoEncontrado.IdTipoRegion
-        );
+            const mismaRegion =
+                Number(nodo.IdTipoRegion) === Number(tipoRegionActual);
 
-        if (nodoTipo) {
-            selectedTipoRegionNode.value = nodoTipo;
+            const noEsElMismo = modoActual === "editar"
+                ? Number(nodo.IdRegion) !== Number(nodoEnModal.value.IdRegion)
+                : true;
 
-            activePathIds.value = findPathInTree(
-                tiposRegionTreeData.value,
-                nodoTipo.IdTipoRegion
-            ) || [];
-        }
+            return mismoNombre && mismaRegion && noEsElMismo;
+        });
 
-        // Limpiar los filtros de búsqueda.
-        filterText.value = '';
-        filtroEjecutado.value = '';
+        if (duplicado) {
 
-        await nextTick();
+            nodoDuplicadoParaSeleccionar.value = duplicado;
 
-        tiposRegionTreeRef.value?.setCurrentKey(
-            nodoEncontrado.IdTipoRegion
-        );
+            cerrarModalOperacion();
 
-        const tree = treeRef.value;
+            mostrarNotificacion(
+                "Aviso",
+                "La región ingresada ya existe en este nivel.",
+                "warning"
+            );
 
-        if (!tree) return;
+            guardando.value = false;
 
-        tree.filter('');
-
-        const nodeInTree = tree.getNode(nodoEncontrado.IdRegion);
-
-        if (!nodeInTree) {
-            console.warn("La región no está visible en el árbol.");
             return;
         }
 
-        // Expandir todos los nodos padres.
-        let padre = nodeInTree.parent;
+        // Seleccionar el nodo después de guardar.
+        const seleccionarNodoPendiente = async () => {
 
-        while (padre && padre.level > 0) {
-            padre.expanded = true;
-            padre = padre.parent;
+            const pendiente = nodoPendienteParaSeleccionar.value;
+
+            if (!pendiente) return;
+
+            let nodoEncontrado = null;
+
+            // Buscar directamente por identificador.
+            if (pendiente.id) {
+
+                nodoEncontrado = findNodeById(
+                    localTreeData.value,
+                    pendiente.id
+                );
+            }
+
+            // Buscar por nombre y tipo de región.
+            if (!nodoEncontrado) {
+
+                const coincidencias = buscarCoincidenciasPorNombreYTipo(
+                    localTreeData.value,
+                    pendiente.nombre,
+                    pendiente.idTipoRegion
+                );
+
+                // Buscar coincidencias con el mismo ascendente.
+                const coincidenciasPadre = coincidencias.filter(nodo =>
+                    Number(nodo.IdRegionAsc) === Number(pendiente.idPadre)
+                );
+
+                if (coincidenciasPadre.length === 1) {
+
+                    nodoEncontrado = coincidenciasPadre[0];
+
+                } else if (coincidencias.length === 1) {
+
+                    nodoEncontrado = coincidencias[0];
+                }
+            }
+
+            if (!nodoEncontrado) {
+
+                console.warn(
+                    "No se encontró la región guardada:",
+                    pendiente
+                );
+
+                return;
+            }
+
+            // Seleccionar el tipo de región en el árbol izquierdo.
+            const nodoTipo = findNodeInTipoRegionTree(
+                tiposRegionTreeData.value,
+                nodoEncontrado.IdTipoRegion
+            );
+
+            if (nodoTipo) {
+
+                selectedTipoRegionNode.value = nodoTipo;
+
+                activePathIds.value = findPathInTree(
+                    tiposRegionTreeData.value,
+                    nodoTipo.IdTipoRegion
+                ) || [];
+            }
+
+            // Limpiar los filtros de búsqueda.
+            filterText.value = "";
+            filtroEjecutado.value = "";
+
+            await nextTick();
+
+            tiposRegionTreeRef.value?.setCurrentKey(
+                nodoEncontrado.IdTipoRegion
+            );
+
+            const tree = treeRef.value;
+
+            if (!tree) return;
+
+            tree.filter("");
+
+            const nodeInTree = tree.getNode(
+                nodoEncontrado.IdRegion
+            );
+
+            if (!nodeInTree) {
+
+                console.warn(
+                    "La región no está visible en el árbol."
+                );
+
+                return;
+            }
+
+            // Expandir todos los nodos padres.
+            let padre = nodeInTree.parent;
+
+            while (padre && padre.level > 0) {
+
+                padre.expanded = true;
+                padre = padre.parent;
+            }
+
+            // Seleccionar la nueva región.
+            selectedNode.value = nodeInTree.data;
+
+            tree.setCurrentKey(nodoEncontrado.IdRegion);
+
+            nodoPendienteParaSeleccionar.value = null;
+
+            await nextTick();
+
+            // Desplazar el árbol hasta la región seleccionada.
+            const elemento = document.getElementById(
+                "region-node-" + nodoEncontrado.IdRegion
+            );
+
+            elemento?.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        };
+
+        // Conservar el identificador antes de cerrar el modal.
+        const idRegionEditar = modoActual === "editar"
+            ? nodoEnModal.value.IdRegion
+            : null;
+
+        // Guardado exitoso.
+        const onSuccess = (page) => {
+
+            const nuevoId = modoActual === "editar"
+                ? idRegionEditar
+                : page?.props?.flash?.newNodeId || null;
+
+            nodoPendienteParaSeleccionar.value = {
+                id: nuevoId,
+                nombre: nombreNuevo,
+                idTipoRegion: tipoRegionActual,
+                idPadre: idPadreFinal
+            };
+
+            cerrarModalOperacion();
+
+            recargarDatosArbol(async () => {
+
+                await seleccionarNodoPendiente();
+
+                const titulo = modoActual === "editar"
+                    ? "Modificación"
+                    : "Ingreso";
+
+                const mensaje = modoActual === "editar"
+                    ? "La región ha sido modificada con éxito."
+                    : "La región ha sido ingresada con éxito.";
+
+                mostrarNotificacion(
+                    titulo,
+                    mensaje,
+                    "success"
+                );
+            });
+        };
+
+        // Error devuelto por Laravel.
+        const onError = (errors) => {
+
+            mostrarNotificacion(
+                "Error",
+                Object.values(errors).flat().join("\n"),
+                "error"
+            );
+        };
+
+        // Liberar el botón cuando Inertia termine la petición.
+        const onFinish = () => {
+
+            guardando.value = false;
+        };
+
+        // Actualizar una región existente.
+        if (modoActual === "editar") {
+
+            router.put(
+                `/regiones/${idRegionEditar}`,
+                formModal.value,
+                {
+                    preserveState: true,
+                    onSuccess,
+                    onError,
+                    onFinish
+                }
+            );
+
+        } else {
+
+            // Insertar una nueva región.
+            const payload = {
+                ...formModal.value,
+                IdRegionAsc: idPadreFinal,
+                opcionNivel: opcionNivel.value,
+                idNodoReferencia: selectedNode.value
+                    ? selectedNode.value.IdRegion
+                    : null
+            };
+
+            router.post("/regiones", payload, {
+                preserveState: true,
+                onSuccess,
+                onError,
+                onFinish
+            });
         }
 
-        // Seleccionar la nueva región.
-        selectedNode.value = nodeInTree.data;
+        // IMPORTANTE:
+        // No colocar guardando.value = false aquí.
+        // Inertia todavía puede estar procesando la solicitud.
 
-        tree.setCurrentKey(nodoEncontrado.IdRegion);
+    } catch (error) {
 
-        nodoPendienteParaSeleccionar.value = null;
+        guardando.value = false;
 
-        await nextTick();
+        console.error("Error al procesar la región:", error);
 
-        // Desplazar el árbol hasta la región seleccionada.
-        const elemento = document.getElementById(
-            'region-node-' + nodoEncontrado.IdRegion
+        mostrarNotificacion(
+            "Error",
+            "Ocurrió un error al procesar la región.",
+            "error"
         );
-
-        elemento?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-        });
-    };
-
-    const onSuccess = (page) => {
-
-        const nuevoId = modoActual === 'editar'
-            ? nodoEnModal.value.IdRegion
-            : page?.props?.flash?.newNodeId || null;
-
-        nodoPendienteParaSeleccionar.value = {
-            id: nuevoId,
-            nombre: nombreNuevo,
-            idTipoRegion: tipoRegionActual,
-            idPadre: idPadreFinal
-        };
-
-        cerrarModalOperacion();
-
-        recargarDatosArbol(async () => {
-
-            await seleccionarNodoPendiente();
-
-            const titulo = modoActual === 'editar'
-                ? "Modificación"
-                : "Ingreso";
-
-            const mensaje = modoActual === 'editar'
-                ? "La región ha sido modificada con éxito."
-                : "La región ha sido ingresada con éxito.";
-
-            mostrarNotificacion(titulo, mensaje, "success");
-        });
-    };
-
-    const onError = (errors) => {
-        mostrarNotificacion("Error", Object.values(errors).flat().join("\n"), "error");
-    };
-
-    if (modoActual === "editar") {
-        router.put(`/regiones/${nodoEnModal.value.IdRegion}`, formModal.value, {
-            preserveState: true,
-            onSuccess,
-            onError
-        });
-    } else {
-        const payload = {
-            ...formModal.value,
-            IdRegionAsc: idPadreFinal,
-            opcionNivel: opcionNivel.value,
-            idNodoReferencia: selectedNode.value ? selectedNode.value.IdRegion : null
-        };
-        router.post("/regiones", payload, {
-            preserveState: true,
-            onSuccess,
-            onError
-        });
     }
-
-    guardando.value = false;
-
 };
 
 
