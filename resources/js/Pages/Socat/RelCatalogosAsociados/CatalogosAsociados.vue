@@ -1,6 +1,6 @@
     <template>
         <div>
-            <el-card class="box-card" style="width: 1480px; margin: 20px auto; border-radius: 12px; height: 810px;">
+            <el-card class="box-card" style="width: 1300px; margin: 20px auto; border-radius: 12px; height: 810px;">
                 <div class="common-layout">
                     <el-container style="height: auto;">
                         <el-header class="header">
@@ -103,7 +103,7 @@
                                                                         </div>
 
                                                                         <el-button style="margin-left: auto;" circle>
-                                                                            <BotonRegiones @click="abrirReg" />
+                                                                            <BotonRegiones @click="abrirReg('nomCom')" />
                                                                         </el-button>
                                                                     </div>
                                                                 </template>
@@ -156,7 +156,6 @@
                                                             </el-checkbox>
                                                         </div>
                                                     </div>
-
                                                     <div style="flex: 1; overflow: auto; padding: 10px;">
                                                         <el-tree ref="asociadosTreeRef" :data="nombresAsociadosTaxon"
                                                             :props="{ children: 'Regiones' }" node-key="id"
@@ -306,7 +305,7 @@
                                                                     :mostrarRegion="false" :mostrarGuardar="true"
                                                                     @eliminar-item="eliminarRegNombre"
                                                                     :mostrarEditar="true" :mostrarBorrar="true"
-                                                                    :mostrarSalir="false" @nuevo-item="abrirReg"
+                                                                    :mostrarSalir="false" @nuevo-item="abrirReg('region')"
                                                                     @guardar="guardarRegNombre"
                                                                     @abrir-biblio="abrirResumenRegionTaxon">
                                                                 </TablaFiltrable>
@@ -353,7 +352,7 @@
             <DialogForm v-model="dialogFormVisibleReg" :botCerrar="true" :pressEsc="false" :width="'83%'">
                 <CuerpoRegion :modal="true" @cerrar="cerrarReg" :treeDataProp="treeRegionDataProp"
                     @traspasar="ejecutarTraspasoDesdeModal" :tiposDeRegionProp="tiposDeRegionProp"
-                    :tiposDeRegionTreeProp="tiposDeRegionTreeProp" />
+                    :tiposDeRegionTreeProp="tiposDeRegionTreeProp" :traspaso = "asociarModal"/>
             </DialogForm>
             <DialogForm v-model="dialogFormVisibleNomCom" :botCerrar="true" :pressEsc="false" :width="'83%'">
                 <CuerpoNombreCom :modal="true" @cerrar="cerrarNomCom" />
@@ -837,6 +836,8 @@ const moduloSocatNomComun = ref("RelNombreNomComun")
 const checkAllSin = ref(false);
 const isIndeterminate = ref(false);
 const arbolNomComSin = ref([]);
+
+const asociarModal = ref("false");
 
 let backupFilaRegion = null;
 
@@ -1352,115 +1353,10 @@ const idsBibliografiasActuales = computed(() => {
     return tablaBibliografiasRel.value.map(b => b.IdBibliografia || b.id);
 });
 
-
-/*const vincularInmediato = async (idBiblio) => {
-    let seleccionados;
-
-    seleccionados = arbolNomComSin.value?.getCheckedNodes() ?? [];
-
-    console.log("estos son los seleccionados0001: ", seleccionados);
-
-    if (tabInicial.value === 'Caracteristicas') {
-        if (!idCaractSeleccionada.value) {
-            alert("Seleccione primero una característica de la lista de la izquierda.");
-            return;
-        }
-        await vincularInmediatoCaract(idBiblio);
-    }
-
-    else if (tabInicial.value === 'NomComun') {
-        if (seleccionados.length === 0 || !props.taxonAct.id) {
-            alert("Faltan datos para realizar la asociación (Nombre común o Región).");
-            return;
-        }
-
-        try {
-            console.log("Estoy entrando a la asignacion de bibliografiia desde la signacion *********************************");
-            console.log("Estos son los nombres comunes seleccionados: ", seleccionados);
-            console.log("Estas son las bibliografias pasadas: ", idBiblio);
-            const response = await axios.post('/asociar-biblio-nomcomun-region-bloque', {
-                IdNomComun: idNomComunSeleccionado.value,
-                IdRegion: idRegionSeleccionada.value,
-                IdNombre: props.taxonAct.id,
-                idsBibliografias: [idBiblio]
-            });
-
-            if (response.status === 200) {
-                await cargarBibliografiasRelacionadas();
-            }
-        } catch (error) {
-            console.error("ERROR AL VINCULAR NOM COMUN:", error.response?.data);
-        }
-    } else if (tabInicial.value === 'Region') {
-        const row = regionesNombre.value.find(r => r.IdRegion === idRegionSeleccionada.value);
-        if (!row) {
-            mostrarNotificacion("Aviso", "Por favor, selecciona una región de la lista izquierda primero.", "warning");
-            return;
-        }
-        const idTipoDist = row.TipoDistribucion?.id || row.IdTipoDistribucion;
-
-        if (!idTipoDist) {
-            mostrarNotificacion("Aviso", "La región seleccionada debe tener un tipo de distribución guardado.", "warning");
-            return;
-        }
-
-        const params = {
-            IdNombre: props.taxonAct.id,
-            IdRegion: row.IdRegion,
-            IdTipoDistribucion: idTipoDist,
-            IdBibliografia: idBiblio
-        };
-
-        try {
-            const response = await axios.post('/asociar-biblio-region-taxon', params);
-            if (response.status === 200) {
-                if (row.Biblio) row.Biblio.url = '/storage/images/Libro_Verde.svg';
-                await clickRegResumenTaxon(row);
-            }
-        } catch (error) {
-            console.error(error);
-            mostrarNotificacion("Aviso", "No se pudo realizar la asociación.", "warning");
-        }
-    }
-};*/
-
-
-/*const vincularInmediatoCaract = async (idBiblio) => {
-    try {
-        if (idRegionCaractSeleccionada.value) {
-            await axios.post('/asociar-biblio-caract-region', {
-                IdNombre: props.taxonAct.id,
-                IdCatNombre: idCaractSeleccionada.value,
-                IdRegion: idRegionCaractSeleccionada.value,
-                IdTipoDistribucion: idTipoDistSeleccionada.value,
-                IdBibliografia: idBiblio,
-                usuario: 'sistema'
-            });
-            await cargarBibliografiasRelCaract();
-        } else {
-            await axios.post('/asociar-biblio-caract-solo', {
-                IdNombre: props.taxonAct.id,
-                IdCatNombre: idCaractSeleccionada.value,
-                IdBibliografia: idBiblio,
-                usuario: 'sistema'
-            });
-            await cargarBibliografiasRelCaractSolo();
-        }
-    } catch (error) {
-        alert("Error al guardar bibliografía.");
-    }
-};*/
-
-
-
-
 const dialogFormVisibleBiblio = ref(false);
 
 const abrirBiblio = () => {
     let seleccionados;
-
-
-
     console.log("Entre a la funcion de abrirBiblio");
 
     if (tabInicial.value === 'NomComun') {
@@ -1477,7 +1373,6 @@ const abrirBiblio = () => {
         }
     }
     else if (tabInicial.value === 'Region') {
-        console.log("Entre a la validacion por region");
         if (!regionesSelecc.value) {
             mostrarNotificacion("Aviso", "Por favor seleccione una región de la lista izquierda primero.", "warning");
             return;
@@ -2506,8 +2401,8 @@ const cerrarCarac = () => {
     dialogFormVisibleCaract.value = false;
 }
 
-const abrirReg = async () => {
-    console.log("Entre a la función para abrir regiones");
+const abrirReg = async (origen) => {
+
     const tienePendiente = regionesNombre.value.some(r => r.esNuevo === true);
     if (tienePendiente) {
         mostrarNotificacion(
@@ -2519,6 +2414,11 @@ const abrirReg = async () => {
     }
 
     try {
+
+        if(origen === 'nomCom'){
+            asociarModal.value = false;
+        }
+
         const respRegiones = await axios.get('/carga-regiones');
         if (respRegiones.status === 200) {
             treeRegionDataProp.value = respRegiones.data.treeData;
@@ -2862,7 +2762,7 @@ const eliminarCaractReg = async (row) => {
     }).catch(() => { });
 }
 
-const clickRegNomCom = async (row) => {
+/*const clickRegNomCom = async (row) => {
     idNomComunSeleccionado.value = row.IdNomComun;
     citaCompletaResumen.value = "";
     idBiblioSeleccionada.value = null;
@@ -2871,8 +2771,30 @@ const clickRegNomCom = async (row) => {
     idBiblioSeleccionada.value = null;
     observacionesRegTab.value = row.ObservacionesReg || row.Observaciones || "";
     await cargarBibliografiasRelacionadas();
-};
+};*/
+const clickRegNomCom = async (row) => {
 
+    if (!row) return;
+
+    // Sombrear el nodo seleccionado en el árbol.
+    arbolNomComSin.value?.setCurrentKey(row.id);
+
+    idNomComunSeleccionado.value = row.IdNomComun;
+
+    citaCompletaResumen.value = "";
+
+    idBiblioSeleccionada.value = null;
+
+    editandoObsReg.value = false;
+
+    idRegionSeleccionada.value =
+        row.IdRegion || row.id || row.IdCatRegion;
+
+    observacionesRegTab.value =
+        row.ObservacionesReg || row.Observaciones || "";
+
+    await cargarBibliografiasRelacionadas();
+};
 
 const cargarBibliografiasRelCaract = async () => {
     try {
@@ -2928,6 +2850,7 @@ const cerrarReg = async () => {
     if (selectedNode.value) {
         treeRef.value?.setCurrentKey(selectedNode.value.IdRegion);
     }
+    asociarModal.value = true;
 };
 
 const abrirNomCom = () => {
