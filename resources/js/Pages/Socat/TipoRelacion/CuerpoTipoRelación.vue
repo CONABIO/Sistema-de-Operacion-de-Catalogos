@@ -13,9 +13,13 @@ import { ref, computed, watch, onMounted, nextTick, h } from "vue";
 import { ElTree, ElMessage, ElMessageBox, ElInput, ElRadioGroup, ElRadio, ElForm, ElFormItem, ElSelect, ElOption, } from "element-plus";
 import { router, usePage } from "@inertiajs/vue3";
 
+import usePermisos from '@/composables/usePermisos';
+
 import CambiarIconoButton from "@/Components/Biotica/CambiarIconoButton.vue";
 import BotonSalir from '@/Components/Biotica/SalirButton.vue';
 
+const { permisos } = usePermisos();
+const moduloSocat = ref('MnuCatTipRel');
 const notificacionVisible = ref(false);
 const notificacionTitulo = ref("");
 const notificacionMensaje = ref("");
@@ -33,16 +37,12 @@ const esModalVisible = ref(false);
 const formModalRef = ref(null);
 const descripcionInputRef = ref(null);
 const ICONO_POR_DEFECTO = '/storage/images/RERJvyv0qvxOR9of8BRobZjiodN2DK4euvMWNYkZ.png';
-
-/*Se agrego la funcion emit para que retorne el cerrar al componente padre  */
 const emit = defineEmits(['cerrar']);
-
 const esModalIconosVisible = ref(false);
 const terminoBusquedaIcono = ref('');
 const listaIconosEncontrados = ref([]);
 const cargandoIconos = ref(false);
 let debounceTimer = null;
-
 const formModal = ref({
     Descripcion: "",
     Direccionalidad: null,
@@ -56,6 +56,12 @@ const props = defineProps({
     flatTreeDataProp: { type: Array, required: true, default: () => [] },
     accion: { type: String, required:false, default: "salida"}
 });
+
+const hasPermisos = (etiqueta, modulo) => {
+    const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+
+    return permiso[modulo];
+};
 
 
 const activePathIds = ref([]);
@@ -216,14 +222,69 @@ const traduccionesIconos = {
     'nube': 'cloud',
 };
 
+const svgsIconos = ref({});
+const ICONIFY_HOSTS = [
+    'https://api.iconify.design',
+    'https://api.simplesvg.com',
+    'https://api.unisvg.com',
+];
+
+const fetchIconifyJsonConRespaldo = async (path) => {
+    for (const host of ICONIFY_HOSTS) {
+        try {
+            const res = await fetch(`${host}${path}`);
+            if (res.ok) return await res.json();
+        } catch (e) {
+        }
+    }
+    return null;
+};
+
+const cargarSvgsPorLotes = async (iconNames) => {
+    const pendientes = iconNames.filter(name => !svgsIconos.value[name] && name.includes(':'));
+    if (pendientes.length === 0) return;
+
+    const porPrefijo = {};
+    for (const fullName of pendientes) {
+        const [prefix, name] = fullName.split(':');
+        if (!porPrefijo[prefix]) porPrefijo[prefix] = [];
+        porPrefijo[prefix].push(name);
+    }
+
+    const peticiones = [];
+    for (const [prefix, names] of Object.entries(porPrefijo)) {
+        for (let i = 0; i < names.length; i += 40) {
+            const chunk = names.slice(i, i + 40);
+            peticiones.push(
+                fetchIconifyJsonConRespaldo(`/${prefix}.json?icons=${chunk.join(',')}`).then(data => {
+                    if (!data || !data.icons) return;
+                    for (const name of chunk) {
+                        const iconData = data.icons[name]
+                            || (data.aliases?.[name]?.parent ? data.icons[data.aliases[name].parent] : null);
+                        if (!iconData) continue;
+                        const left = iconData.left ?? data.left ?? 0;
+                        const top = iconData.top ?? data.top ?? 0;
+                        const width = iconData.width ?? data.width ?? 16;
+                        const height = iconData.height ?? data.height ?? 16;
+                        svgsIconos.value[`${prefix}:${name}`] =
+                            `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="${left} ${top} ${width} ${height}">${iconData.body}</svg>`;
+                    }
+                })
+            );
+        }
+    }
+    await Promise.all(peticiones);
+};
 
 const seleccionarIcono = async (iconName) => {
     try {
-        const response = await fetch(`https://api.iconify.design/${iconName}.svg`);
-        if (!response.ok) {
+        if (!svgsIconos.value[iconName]) {
+            await cargarSvgsPorLotes([iconName]);
+        }
+        const svgContent = svgsIconos.value[iconName];
+        if (!svgContent) {
             throw new Error('No se pudo obtener el SVG del ícono.');
         }
-        const svgContent = await response.text();
 
         const nodeId = selectedNode.value.IdTipoRelacion;
         const datosUpdate = { RutaIcono: svgContent };
@@ -253,6 +314,7 @@ const buscarIconos = async () => {
     let terminoDeBusqueda = terminoBusquedaIcono.value.toLowerCase().trim();
     if (terminoDeBusqueda === '') {
         listaIconosEncontrados.value = iconosSugeridos;
+        cargarSvgsPorLotes(iconosSugeridos);
         return;
     }
     if (terminoDeBusqueda.length < 3) {
@@ -265,9 +327,9 @@ const buscarIconos = async () => {
     }
     cargandoIconos.value = true;
     try {
-        const response = await fetch(`https://api.iconify.design/search?query=${terminoDeBusqueda}&limit=48`);
-        const data = await response.json();
-        listaIconosEncontrados.value = data.icons || [];
+        const data = await fetchIconifyJsonConRespaldo(`/search?query=${encodeURIComponent(terminoDeBusqueda)}&limit=48`);
+        listaIconosEncontrados.value = data?.icons || [];
+        await cargarSvgsPorLotes(listaIconosEncontrados.value);
     } catch (error) {
         console.error("Error al buscar íconos:", error);
         mostrarNotificacion("Error de red", "No se pudieron buscar los íconos.", "error");
@@ -281,6 +343,7 @@ const onInputBusquedaIcono = () => {
 
     if (terminoBusquedaIcono.value.trim() === '') {
         listaIconosEncontrados.value = iconosSugeridos;
+        cargarSvgsPorLotes(iconosSugeridos);
         return;
     }
 
@@ -290,7 +353,7 @@ const onInputBusquedaIcono = () => {
 };
 
 
-const abrirModalIconos = () => {
+const abrirModalIconos = async () => {
     if (!selectedNode.value) {
         return ElMessage.warning('Por favor, seleccione un nodo para asignarle un ícono.');
     }
@@ -306,6 +369,12 @@ const abrirModalIconos = () => {
     terminoBusquedaIcono.value = '';
     listaIconosEncontrados.value = iconosSugeridos;
     esModalIconosVisible.value = true;
+    cargandoIconos.value = true;
+    try {
+        await cargarSvgsPorLotes(iconosSugeridos);
+    } finally {
+        cargandoIconos.value = false;
+    }
 };
 
 const cerrarModalIconos = () => {
@@ -455,7 +524,7 @@ watch(() => props.treeDataProp, async (newVal) => {
 
 
 onMounted(() => {
-    
+
     if (localTreeData.value && localTreeData.value.length > 0 && !nodeIdToSelectAfterInsert.value) {
         const firstNodeId = localTreeData.value[0].IdTipoRelacion;
         selectAndFocusNode(firstNodeId);
@@ -609,7 +678,7 @@ const guardarDesdeModal = async () => {
             nodeIdToScrollToAfterNotification.value = duplicado.IdTipoRelacion;
             cerrarModalOperacion();
             selectAndFocusNode(duplicado.IdTipoRelacion);
-            mostrarNotificacion("Aviso", `El tipo de relación ingresado ya existe en este nivel.`, "warning");
+            mostrarNotificacion("Aviso", `El tipo de relación ingresado ya existe en este nivel, las modificaciones no se realizaron.`, "warning");
             return;
         }
     }
@@ -727,23 +796,11 @@ const guardarDesdeModal = async () => {
 const handleEliminar = () => {
     if (esModalVisible.value) return ElMessage.info("Cierre cualquier operación en curso.");
     if (!selectedNode.value) return ElMessage.warning("Por favor, seleccione un nodo para eliminar.");
-
-    if (selectedNode.value.IdTipoRelacion <= 8) {
-        return mostrarNotificacion(
-            "Aviso",
-            "No es posible eliminar el tipo de relación seleccionado porque es parte de la información del sistema",
-            "warning"
-        );
-    }
-
     if (selectedNode.value.children && selectedNode.value.children.length > 0) {
         return mostrarNotificacion("Aviso", "No es posible eliminar la relación seleccionada por tener otros tipos de relaciones que dependen de ella.", "warning");
     }
-
     nodeDataForDeleteConfirmation.value = { ...selectedNode.value };
-    const nombreTipoRelacion = nodeDataForDeleteConfirmation.value.Descripcion;
     const mensaje = `¿Está seguro de eliminar el tipo de relación seleccionado? Esta acción no se puede revertir.`;
-
     ElMessageBox({
         title: "Confirmar eliminación",
         showConfirmButton: false,
@@ -759,24 +816,23 @@ const handleEliminar = () => {
                 h(BotonAceptar, { texto: "Sí, Eliminar", onClick: proceedWithDeletion }),
             ]),
         ]),
-    }).catch();
+    }).catch(() => { });
 };
 
 const proceedWithDeletion = async () => {
     try {
         ElMessageBox.close();
-        if (!nodeDataForDeleteConfirmation.value) return;
-
-         const idQueFallo = nodeDataForDeleteConfirmation.value.IdTipoRelacion;
-
+        if (!nodeDataForDeleteConfirmation.value){
+            return;
+        }
+        const idQueFallo = nodeDataForDeleteConfirmation.value.IdTipoRelacion;
         const nodeInTree = treeRef.value?.getNode(idQueFallo);
         const parentId = nodeInTree?.parent && nodeInTree.parent.level > 0
             ? nodeInTree.parent.data.IdTipoRelacion
             : null;
-
         router.delete(`/tipos-relacion/${idQueFallo}`, {
             preserveScroll: true,
-            preserveState: true, 
+            preserveState: true,
             onSuccess: () => {
                 mostrarNotificacion("Eliminación", `El tipo de relación ha sido eliminado correctamente.`, "success");
 
@@ -798,8 +854,13 @@ const proceedWithDeletion = async () => {
                     }
                 });
             },
-            onError: (error) => {
-                mostrarNotificacionError('Aviso', `El tipo de relación no se puede eliminar porque tiene nombres asociados`, 'warning');
+            onError: (errors) => {
+                const mensajeError = errors.message
+                    || Object.values(errors).flat()[0]
+                    || "No se puede eliminar el tipo de relación.";
+
+                mostrarNotificacionError('Aviso', mensajeError, 'warning');
+
                 nextTick(() => {
                     const nodoOriginal = findNodeInTree(localTreeData.value, idQueFallo);
                     if (nodoOriginal) {
@@ -819,6 +880,7 @@ const proceedWithDeletion = async () => {
         ElMessageBox.alert('Ocurrió un error al intentar eliminar el registro.', 'Error', { type: 'error' });
     }
 };
+
 
 const MAX_NIVELES = 5;
 const calcularNivelesParaNuevoNodo = (nodoReferencia, opcion, todosLosNodos) => {
@@ -945,14 +1007,14 @@ const cerrarDialogo = () => {
                         <div class="right-header-content">
                             <div class="action-group">
                                 <NuevoButton @crear="abrirModalParaInsertar" toolPosicion="bottom"
-                                    :disabled="esModalVisible" />
+                                    :disabled="esModalVisible" v-if="hasPermisos(moduloSocat, 'Altas')" />
                                 <EditarButton @editar="abrirModalParaEditar" toolPosicion="bottom"
-                                    :disabled="isAccionDependienteDeNodoDeshabilitada" />
+                                    :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Cambios')"/>
                                 <EliminarButton @eliminar="handleEliminar" toolPosicion="bottom"
-                                    :disabled="isAccionDependienteDeNodoDeshabilitada" />
+                                    :disabled="isAccionDependienteDeNodoDeshabilitada" v-if="hasPermisos(moduloSocat, 'Bajas')" />
                                 <CambiarIconoButton @cambiar-icono="abrirModalIconos" toolPosicion="bottom"
-                                    :disabled="isAccionDependienteDeNodoDeshabilitada || esNodoProtegido" />
-                                <BotonSalir toolPosicion="bottom" :accion = props.accion  @salir="cerrarDialogo" />                            
+                                    :disabled="isAccionDependienteDeNodoDeshabilitada || esNodoProtegido" v-if="hasPermisos(moduloSocat, 'Cambios')" />
+                                <BotonSalir toolPosicion="bottom" :accion = props.accion  @salir="cerrarDialogo" />
                             </div>
                         </div>
                     </div>
@@ -982,7 +1044,7 @@ const cerrarDialogo = () => {
                 <div v-else class="no-data-message"> No hay datos de tipos de relación para mostrar. </div>
             </el-card>
         </div>
-   
+
 
 
     <Teleport to="body">
@@ -1007,8 +1069,8 @@ const cerrarDialogo = () => {
                     </div>
 
                     <el-form-item prop="Descripcion" label="Descripción del tipo de relación:">
-                        <el-input ref="descripcionInputRef" v-model="formModal.Descripcion"
-                            placeholder="Ingrese la descripción" clearable maxlength="55" show-word-limit />
+                        <el-input type="textarea" ref="descripcionInputRef" v-model="formModal.Descripcion"
+                            placeholder="Ingrese la descripción" clearable maxlength="55" show-word-limit  :autosize="{ minRows: 1, maxRows: 2 }" resize="none"/>
                     </el-form-item>
 
                     <el-form-item prop="Direccionalidad" label="Direccionalidad:">
@@ -1035,7 +1097,7 @@ const cerrarDialogo = () => {
                 <div v-loading="cargandoIconos" class="icon-grid mt-4">
                     <div v-for="iconName in listaIconosEncontrados" :key="iconName" class="icon-item"
                         @click="seleccionarIcono(iconName)">
-                        <img :src="`https://api.iconify.design/${iconName}.svg?color=currentColor`" />
+                        <span v-if="svgsIconos[iconName]" v-html="svgsIconos[iconName]" class="icon-svg-preview"></span>
                     </div>
                 </div>
                 <p v-if="!cargandoIconos && terminoBusquedaIcono.length >= 3 && listaIconosEncontrados.length === 0"
@@ -1081,20 +1143,6 @@ const cerrarDialogo = () => {
     flex-shrink: 0;
 }
 
-.custom-warning-circle {
-    width: 30px;
-    height: 30px;
-    border-radius: 90%;
-    background-color: #f56c6c;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    font-weight: bold;
-    line-height: 1;
-}
-
 .footer-buttons {
     display: flex;
     justify-content: flex-end;
@@ -1131,21 +1179,6 @@ const cerrarDialogo = () => {
     color: #909399;
 }
 
-.custom-element-tree .el-tree-node__expand-icon:hover {
-    color: #606266;
-}
-
-.tree-card>.el-card__body {
-    overflow-y: auto;
-    flex-grow: 1;
-    padding: 10px;
-    border: 1px solid #ebeef5;
-    border-radius: 4px;
-    margin: 0 24px 24px 24px;
-}
-
-
-
 .custom-element-tree :deep(.el-tree-node.is-current > .el-tree-node__content) {
     background-color: #d4edda !important;
     border-left: 5px solid #28a745 !important;
@@ -1168,18 +1201,10 @@ const cerrarDialogo = () => {
     overflow-y: auto !important;
     flex-grow: 1;
     padding: 10px !important;
-
     border: 1px solid #ebeef5 !important;
     border-radius: 4px;
     margin: 0 24px 24px 24px !important;
-
     background-color: #ffffff;
-}
-
-.custom-element-tree :deep(.el-tree-node.is-current > .el-tree-node__content) {
-    background-color: #d4edda !important;
-    border-left: 5px solid #28a745 !important;
-    color: #155724 !important;
 }
 
 .custom-element-tree {
@@ -1210,23 +1235,9 @@ const cerrarDialogo = () => {
     object-fit: contain;
 }
 
-.message-box-diseno-limpio .el-message-box__header {
-    border-bottom: none;
-}
-
 .message-box-diseno-limpio .el-message-box__content {
     padding: 10px 20px 20px 20px;
-}
-
-.custom-message-content {
-    display: flex;
-    flex-direction: column;
-}
-
-.body-content {
-    display: flex;
-    align-items: center;
-    gap: 15px;
+    border-bottom: none;
 }
 
 .custom-warning-circle {
@@ -1240,36 +1251,11 @@ const cerrarDialogo = () => {
     justify-content: center;
     font-size: 20px;
     font-weight: bold;
-}
-
-.footer-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 25px;
+    line-height: 1;
 }
 </style>
 
 <style scoped>
-.tree-card {
-    width: 100%;
-    height: 726px;
-    max-width: 1600px;
-    max-height: 726px;
-    display: flex;
-    flex-direction: column;
-}
-
-/* Importante: el padding 0 aquí permite que el margen del estilo global funcione */
-:deep(.el-card__body) {
-    padding: 0;
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    background-color: transparent;
-    /* Para que se vea el fondo gris de atrás */
-}
 
 :deep(.el-card__header) {
     padding: 16px 24px !important;
@@ -1283,6 +1269,7 @@ const cerrarDialogo = () => {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    background-color: transparent;
 }
 
 .header-container {
@@ -1360,15 +1347,11 @@ const cerrarDialogo = () => {
     color: #606266;
 }
 
-
-
 .custom-tree-node-content {
     display: flex;
     align-items: center;
     gap: 4px;
 }
-
-
 
 .icon-grid {
     display: grid;
@@ -1399,6 +1382,14 @@ const cerrarDialogo = () => {
     transform: scale(1.1);
 }
 
+.icon-svg-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    line-height: 1;
+}
+
 .icon-section-title {
     margin-top: 20px;
     margin-bottom: 10px;
@@ -1418,7 +1409,27 @@ const cerrarDialogo = () => {
 }
 
 .tree-card {
+    width: 100%;
+    height: 726px;
+    max-width: 1600px;
+    max-height: 726px;
+    display: flex;
+    flex-direction: column;
     border: 1px solid #ebeef5;
     border-radius: 8px;
+}
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 </style>

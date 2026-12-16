@@ -56,7 +56,6 @@ class RequestEquivalencia extends FormRequest
     }
 
     public function withValidator($validator){
-        //Log::info('Request completo:', $this->all());
 
         $validator->after(function ($validator){
 
@@ -103,7 +102,6 @@ class RequestEquivalencia extends FormRequest
 
             //Valida que la relacion no exista 
             if($exists){
-                log::info("La relación que intenta crear ya existe");
                 $validator->errors()->add('relacion', 'La relación entre estos taxones ya existe.');
             }
 

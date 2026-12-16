@@ -44,7 +44,6 @@ function handleNodeLabelClick() {
   emit("node-selected", props.node);
   if (hasChildren.value) {
     emit("toggle-expansion", String(props.node.IdCatNombre));
-    // console.log('TreeNode: Emitido toggle-expansion (desde texto) para', String(props.node.IdCatNombre));
   }
 }
 
@@ -95,7 +94,7 @@ const nodeClass = computed(() => {
       </span>
     </div>
 
-    <ul v-if="hasChildren && isExpanded" class="node-children-list" role="group">
+    <ul v-if="hasChildren && isExpanded" class="node-children-list">
       <TreeNode
         v-for="childNode in node.children"
         :key="childNode.IdCatNombre"
