@@ -1,6 +1,6 @@
     <template>
         <div>
-            <el-card class="box-card" style="width: 1300px; margin: 20px auto; border-radius: 12px; height: 810px;">
+            <el-card class="box-card" style="width: 1480px; margin: 20px auto; border-radius: 12px; height: 810px;">
                 <div class="common-layout">
                     <el-container style="height: auto;">
                         <el-header class="header">
@@ -396,29 +396,29 @@
                                     </div>
                                     <div>
                                         <div v-show="!checkAllSin" class="header-content">
-                                            <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
+                                            <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin"
                                                         @change="marcarTodos(arbolNomComSin, tablaNomComunAsociados, 'id', true)">
                                                 Marcar todos
-                                            </el-checkbox> 
+                                            </el-checkbox>
                                         </div>
                                         <div v-show="checkAllSin" class="header-content">
-                                            <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin" 
+                                            <el-checkbox :indeterminate="isIndeterminate" v-model="checkAllSin"
                                                         @change="marcarTodos(arbolNomComSin, tablaNomComunAsociados, 'id', false)">
                                                 Desmarcar todos
-                                            </el-checkbox>                                                        
+                                            </el-checkbox>
                                         </div>
                                     </div>
                                     <div class="arbol-wrapper">
-                                        <el-tree 
+                                        <el-tree
                                             class="arbol-regiones-sin"
                                             :data="tablaNomComunAsociados"
-                                            :props="{ 
+                                            :props="{
                                                 children: 'Regiones',
-                                                disabled: (data) => !!data.NombreComun                                                                       
+                                                disabled: (data) => !!data.NombreComun
                                             }"
                                             ref="arbolNomComSin"
                                             node-key="id"
-                                            :highlight-current="true" 
+                                            :highlight-current="true"
                                             show-checkbox
                                             default-expand-all
                                             check-strictly
@@ -706,8 +706,8 @@
                                     <div
                                         style="background-color: #bae1f2; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
                                         <span style="color: #4b7a94; font-weight: bold;">Regiones Asociadas</span>
-                                    </div>                                        
-                                    <div style="flex: 1; padding: 10px; overflow: auto;">                                        
+                                    </div>
+                                    <div style="flex: 1; padding: 10px; overflow: auto;">
                                         <TablaFiltrable ref="refTablaRegionesModalResumen"
                                             :columnas="colDefRegionNombre" :datos="regionesNombre"
                                             :totalItems="totalRegionesNom" :alturaTabla="460" :itemsPerPage=10
@@ -732,7 +732,7 @@
                                             <div
                                                 style="background-color: #f4f4bf; padding: 10px; text-align: center; border-bottom: 1px solid #ddd;">
                                                 <span style="color: #856404; font-weight: bold;">Bibliografía</span>
-                                            </div>                                            
+                                            </div>
                                             <div style="flex: 1; padding: 10px; overflow: auto;">
                                                 <TablaFiltrable ref="refTablaBiblioRegResumen"
                                                     :columnas="colDefBiblioFinal" :datos="tablaBibliografiasRel"
@@ -1459,12 +1459,12 @@ const dialogFormVisibleBiblio = ref(false);
 const abrirBiblio = () => {
     let seleccionados;
 
-    
+
 
     console.log("Entre a la funcion de abrirBiblio");
-    
+
     if (tabInicial.value === 'NomComun') {
-        
+
         seleccionados = arbolNomComSin.value?.getCheckedNodes() ?? [];
 
         if (tablaNomComunAsociados.value.length === 0) {
@@ -1499,8 +1499,8 @@ const cerrarBiblio = async(idsBiblio) => {
                 return;
             }
 
-            try{                
-                
+            try{
+
                 const resp = await axios.post('/asociar-biblio-nomcomun-region-bloque', {
                     idsNomComun: seleccion,
                     idsBiblio: idsBiblio,
@@ -1525,7 +1525,7 @@ const cerrarBiblio = async(idsBiblio) => {
             console.log("Estos son los ids de bibliografia: ", idsBiblio);
             console.log("Este es el id de taxon: ", props.taxonAct.id);
 
-            try{                
+            try{
                 const resp = await axios.post('/asociar-biblio-region-taxon', {
                     idsRegion: regionesSelecc.value,
                     idsBiblio: idsBiblio,
@@ -2382,7 +2382,7 @@ const cargaNomComunGlobal = async () => {
         tablaNomComun.value = respNomCom.data.data;
         contRegNomCom.value = respNomCom.data.total;
     }
-    
+
 };
 
 watch(
@@ -2415,7 +2415,7 @@ watch(
                 tablaNomComunAsociados.value = data;
                 nombresAsociadosTaxon.value = data;
             }
-            
+
             if (respRegion.status === 'fulfilled' && respRegion.value.status === 200) {
                 const data = respRegion.value.data;
                 const tiposDistList = tiposDistribucion.value || [];
@@ -2555,7 +2555,7 @@ const clickNomComunOriginal = (row) => {
     observaciones.value = "";
 
     nextTick(() => {
-        
+
         if (refTablaBiblioModal.value?.$refs.tableRef) {
             refTablaBiblioModal.value.$refs.tableRef.setCurrentRow(null);
         }
@@ -3069,12 +3069,12 @@ watch(filterText, (nuevoValor) => {
         visibility: hidden !important;
         pointer-events: none;
     }
-	
+
 .arbol-wrapper {
         flex: 1;
-        min-height: 0;        
+        min-height: 0;
     }
-	
+
 .custom-tree-node{
         display: flex;
         align-items: center;
