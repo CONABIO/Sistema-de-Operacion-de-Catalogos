@@ -6,6 +6,7 @@ use App\Models\Region;
 use App\Models\TipoRegion;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
@@ -179,6 +180,7 @@ class RegionController extends Controller
 
     public function store(Request $request)
     {
+            
         $validatedData = $request->validate([
             'NombreRegion' => 'required|string|max:255',
             'IdTipoRegion' => 'required|integer',
