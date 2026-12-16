@@ -301,13 +301,40 @@ const handleFormAutorSubmited = async (datosDelFormulario) => {
             : (mismoNombre && mismoGrupo);
     });
 
-    if (autorLocal) {
+    /*if (autorLocal) {
         selectedRowId.value = autorLocal.IdAutorTaxon;
         if (tablaRef.value) {
             tablaRef.value.selectedRow = autorLocal;
             tablaRef.value.forzarFocoFilaVerde();
         }
         mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
+        return;
+    }*/
+
+    if (autorLocal) {
+
+        const idSeleccionado = esEdicion
+            ? datosDelFormulario.idParaEditar
+            : autorLocal.IdAutorTaxon;
+
+        const filaSeleccionada = datosDeAutores.value.find(
+            autor => String(autor.IdAutorTaxon) === String(idSeleccionado)
+        );
+
+        selectedRowId.value = idSeleccionado;
+
+        if (tablaRef.value) {
+            tablaRef.value.selectedRow = filaSeleccionada ?? null;
+
+            await nextTick();
+
+            if (filaSeleccionada) {
+                tablaRef.value.forzarFocoFilaVerde();
+            }
+        }
+
+        mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
+
         return;
     }
 
@@ -333,8 +360,15 @@ const handleFormAutorSubmited = async (datosDelFormulario) => {
             }
         } catch (error) {
             if (error.response?.status === 400 && error.response.data.idExistente) {
+                /*mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
+                await irAlRegistroEspecifico(error.response.data.idExistente);*/
                 mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
-                await irAlRegistroEspecifico(error.response.data.idExistente);
+
+                const idSeleccionado = esEdicion
+                    ? datosDelFormulario.idParaEditar
+                    : error.response.data.idExistente;
+
+                await irAlRegistroEspecifico(idSeleccionado);
             } else if (error.response?.status === 422) {
                 const errors = error.response.data.errors;
                 let errorMsg = "Error de validación:<ul>" + Object.values(errors).flat().map(e => `<li>${e}</li>`).join("") + "</ul>";
@@ -555,7 +589,8 @@ const onEliminarInterno = () => {
                 :opciones-filtro="opcionesFiltroAutores" :mostrarTraspaso="props.nombre" @traspasaBiblio="agregarAutor"
                 :moduloSocat="'MnuCatAutores'" :asignaTrasp="'Arriba'" :mostrarSalir="!props.nombre" 
                 endpoint="/busca-autor" id-key="IdAutorTaxon" @row-click="manejarClickFila" :row-class-name="tableRowClassName" 
-                @editar-item="manejarEditarItem" @eliminar-item="manejarEliminarItem" @nuevo-item="manejarNuevoItem">
+                @editar-item="manejarEditarItem" @eliminar-item="manejarEliminarItem" @nuevo-item="manejarNuevoItem"
+                :highlight-current-row="false">
 
 
                 <template #header-actions>

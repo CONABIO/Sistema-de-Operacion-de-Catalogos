@@ -280,7 +280,7 @@ private function mapeoRegiones($listaReg, $regIndexadas, $origenDatos){
 
         if ($nodo->tieneHijos()) {
             return response()->json([
-                'message' => 'No es posible eliminar el elemento seleccionado ya que tiene características subordinadas.'
+                'message' => 'No es posible eliminar el elemento seleccionado, ya que tiene características subordinadas.'
             ], 409);
         }
 

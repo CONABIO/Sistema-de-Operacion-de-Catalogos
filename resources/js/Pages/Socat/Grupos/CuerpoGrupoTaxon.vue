@@ -170,13 +170,48 @@ const handleFormGrupoSubmited = (datosDelFormulario) => {
             : mismoNombre;
     });
 
-    if (registroExistenteLocal) {
+    /*if (registroExistenteLocal) {
         selectedRowId.value = registroExistenteLocal.IdGrupoSCAT;
         tablaRef.value.selectedRow = registroExistenteLocal;
         tablaRef.value.forzarFocoFilaVerde();
         mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
         return;
+    }*/
+    if (registroExistenteLocal) {
+
+        if (esEdicion) {
+
+            // Conservar seleccionado el registro que se está editando
+            selectedRowId.value = grupoEditado.value.IdGrupoSCAT;
+
+            const filaOriginal = currentData.value.find(
+                grupo => String(grupo.IdGrupoSCAT) ===
+                        String(grupoEditado.value.IdGrupoSCAT)
+            );
+
+            if (tablaRef.value && filaOriginal) {
+                tablaRef.value.selectedRow = filaOriginal;
+            }
+
+        } else {
+
+            // Si es un alta, seleccionar el registro que ya existe
+            selectedRowId.value = registroExistenteLocal.IdGrupoSCAT;
+
+            if (tablaRef.value) {
+                tablaRef.value.selectedRow = registroExistenteLocal;
+            }
+        }
+
+        nextTick(() => {
+            tablaRef.value?.forzarFocoFilaVerde();
+        });
+
+        mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
+
+        return;
     }
+
 
     const procederConGuardado = async () => {
         try {
@@ -203,8 +238,21 @@ const handleFormGrupoSubmited = (datosDelFormulario) => {
             }
         } catch (error) {
             if (error.response?.status === 400 && error.response.data.idExistente) {
+                /*mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
+                await irAlRegistroEspecifico(error.response.data.idExistente);*/
                 mostrarNotificacion("Aviso", mensajeDuplicado, "warning");
-                await irAlRegistroEspecifico(error.response.data.idExistente);
+
+                if (esEdicion) {
+
+                    // Mantener seleccionado el registro original
+                    await irAlRegistroEspecifico(grupoEditado.value.IdGrupoSCAT);
+
+                } else {
+
+                    // Mostrar el registro que ya existe
+                    await irAlRegistroEspecifico(error.response.data.idExistente);
+
+                }
             } else if (error.response?.status === 422) {
                 const errors = error.response.data.errors;
                 let errorMsg = "Error:<ul>" + Object.values(errors).flat().map(e => `<li>${e}</li>`).join("") + "</ul>";

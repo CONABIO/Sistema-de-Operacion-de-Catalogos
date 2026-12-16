@@ -307,7 +307,7 @@ const guardarDesdeModal = async () => {
         }
     };
 
-    const ejecutarEnvio = () => {
+    const ejecutarEnvio = async() => {
         const dataPayload = { Descripcion: descripcionABuscar, isModal: props.isModal };
 
         if (modoAlGuardar === "editar") {
@@ -317,6 +317,12 @@ const guardarDesdeModal = async () => {
             const calculoNiveles = calcularNivelesParaNuevoNodo(selectedNode.value, opcionNivel.value, props.flatTreeDataProp);
             if (!calculoNiveles) return;
             router.post("/tipos-region", { ...dataPayload, ...calculoNiveles.niveles }, { preserveState: true, preserveScroll: true, onSuccess, onError });
+        }
+        
+        const respRegiones = await axios.get('/carga-regiones');
+        
+        if(respRegiones.status === 200){
+            localTreeData.value = JSON.parse(JSON.stringify(respRegiones.data.tiposDeRegionTree));
         }
     };
 
@@ -409,6 +415,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
 
 const MAX_NIVELES = 5;
 const calcularNivelesParaNuevoNodo = (nodoReferencia, opcion, todosLosNodos) => {
+
     const nuevosNiveles = {};
     for (let i = 1; i <= MAX_NIVELES; i++) nuevosNiveles[`Nivel${i}`] = 0;
     if (opcion === "raiz") {

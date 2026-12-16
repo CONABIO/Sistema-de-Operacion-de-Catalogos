@@ -98,7 +98,7 @@ class ObjetoExternoController extends Controller
         }
         $data['FechaCaptura'] = now();
         $objeto = ObjetoExterno::create($data);
-        return response()->json(['data' => $objeto, 'message' => 'Ingresado correctamente'], 201);
+        return response()->json(['data' => $objeto, 'message' => 'Ingresado correctamente.'], 201);
     }
 
    public function update(Request $request, $id)
@@ -145,7 +145,7 @@ class ObjetoExternoController extends Controller
         $objetoActualizado = ObjetoExterno::where('IdObjetoExterno', $id)->first();
         return response()->json([
             'data' => $objetoActualizado,
-            'message' => 'Actualizado correctamente'
+            'message' => 'Actualizado correctamente.'
         ]);
     }
 
