@@ -317,6 +317,23 @@ const Guardar = () => {
     editarSelect.value = null;
 }
 
+const obtenerTextoFiltro = (valor) => {
+    if (valor === null || valor === undefined) {
+        return '';
+    }
+
+    if (typeof valor === 'object') {
+        return String(
+            valor.texto ??
+            valor.descripcion ??
+            valor.label ??
+            ''
+        ).toLowerCase();
+    }
+
+    return String(valor).toLowerCase();
+};
+
 const fetchData = async () => {
     try {
         if (props.endpoint === "") {
@@ -325,7 +342,8 @@ const fetchData = async () => {
                 const valorFiltro = filtros.value[campo]?.toString().toLowerCase();
                 if (valorFiltro) {
                     resultado = resultado.filter(item => {
-                        const valorItem = item[campo]?.toString().toLowerCase() || '';
+                        //const valorItem = item[campo]?.toString().toLowerCase() || '';
+                        const valorItem = obtenerTextoFiltro(item[campo]);
                         if (tipoDeBusqueda.value === 'inicia') {
                             return valorItem.startsWith(valorFiltro);
                         } else if (tipoDeBusqueda.value === 'contiene') {
