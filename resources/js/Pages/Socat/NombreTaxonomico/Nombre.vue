@@ -576,7 +576,6 @@
   }
 
   const handleChange = async (value) => {
-    console.log("cuanto vale :", value); 
 
     const loading = ElLoading.service({
           lock: true,
@@ -1767,9 +1766,9 @@ const showAscendants = async () => {
               </el-button>
             </div>
 
-            <div v-if="conteoReg > 0">
+            <!--div v-if="conteoReg > 0">
               Reg. Totales: {{ conteoReg }}
-            </div>
+            </div-->
 
             <div class="pagination-right">
 

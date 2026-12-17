@@ -7,6 +7,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use App\Models\Nombre;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Support\Facades\DB;
 
 class RequestActualizaRelacionBiblio extends FormRequest   
@@ -19,6 +20,16 @@ class RequestActualizaRelacionBiblio extends FormRequest
         return true;
     }
 
+    protected function failedValidation(Validator $validator)
+    {
+        Log::warning('Error de validación en RequestActualizaRelacionBiblio', [
+            'errores' => $validator->errors()->toArray(),
+            'reglas_fallidas' => $validator->failed()
+        ]);
+
+        parent::failedValidation($validator);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -27,6 +38,7 @@ class RequestActualizaRelacionBiblio extends FormRequest
     public function rules(): array
     {
         return [
+            
             'data.relCompleta.relIdNombre' => ['required','integer',
                                     function ($attribute, $value, $fail) {
                                         $exists = DB::connection('catcentral')
