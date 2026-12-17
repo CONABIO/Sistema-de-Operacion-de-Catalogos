@@ -1,5 +1,5 @@
 <script setup>
-  import { ref, onMounted, triggerRef, h, computed, onUnmounted, nextTick } from 'vue';
+  import { ref, onMounted, triggerRef, h, computed, onUnmounted, nextTick  } from 'vue';
   import { InfoFilled, MessageBox, Setting, HelpFilled, Grid, View, ArrowLeft, ArrowRight } from '@element-plus/icons-vue';
   import DialogForm from '@/Components/Biotica/DialogGeneral.vue';
   import FormNombre from '@/Pages/Socat/NombreTaxonomico/FormNombre.vue';
@@ -1682,7 +1682,8 @@ const showAscendants = async () => {
                       <TablaFiltrable
                         :columnas = "columnasDefinidas"
                         :datos = "tablaNomenclatura"
-                        v-model:totalItems="totalRegNom"
+                        :opciones-filtro = "opcionesFiltroNomenclatura"
+                        :totalItems = "totalRegNom"
                         :itemsPerPage = 2
                         :mostrarBiblio = "true"
                         :mostrarAcci = "true"

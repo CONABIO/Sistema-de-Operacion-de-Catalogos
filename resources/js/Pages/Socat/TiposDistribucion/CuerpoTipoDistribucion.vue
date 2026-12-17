@@ -35,10 +35,8 @@ const irAlRegistroEspecifico = async (idEncontrado) => {
     try {
         if (tablaRef.value) {
             tablaRef.value.limpiarTodosLosFiltros();
-            tablaRef.value.selectedRow = null;
+            tablaRef.value.clearCurrentRow();
         }
-        selectedRowId.value = null;
-        if (tablaRef.value) tablaRef.value.setCurrentRow(null);
 
         const currentSort = tablaRef.value?.sorting || { prop: 'Descripcion', order: 'asc' };
 
@@ -58,20 +56,15 @@ const irAlRegistroEspecifico = async (idEncontrado) => {
 
             const fila = currentData.value.find(d => String(d.IdTipoDistribucion) === String(idEncontrado));
             if (fila) {
-                selectedRowId.value = idEncontrado;
-                tablaRef.value.setCurrentRow(fila);
-
-            if (fila) {
-                selectedRowId.value = fila.IdTipoDistribucion;
                 tablaRef.value.setCurrentRow(fila);
                 tablaRef.value.forzarFocoFilaVerde();
             }
         }
-    }
     } catch (err) {
         console.error("Error al redirigir:", err);
     }
 };
+
 
 
 const tablaRef = ref(null);
@@ -244,7 +237,7 @@ const eliminarTipoDistribucion = (idTipoDistribucion) => {
         tituloArea="Catálogo de tipos de distribución">
         <div class="h-full flex flex-col">
             <TablaFiltrable ref="tablaRef" class="flex-grow" :columnas="columnasDefinidas" v-model:datos="currentData"
-                v-model:total-items="totalItems" endpoint="/busca-tipo-distribucion" id-key="IdTipoDistribucion" :row-class-name="tableRowClassName"
+                v-model:total-items="totalItems" endpoint="/busca-tipo-distribucion" id-key="IdTipoDistribucion"
                 @editar-item="editarTipoDistribucion" @eliminar-item="eliminarTipoDistribucion"
                 @nuevo-item="nuevoTipoDistribucion"  @row-click="manejarClickFila" :moduloSocat="'MnuCatTipDist'"
                 :botCerrar = "props.modal" @cerrar="emit('cerrar')">

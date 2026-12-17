@@ -24,13 +24,8 @@
                                         <template #header>
                                             <div class="header-container">
                                                 <span class="details-header-title">Características</span>
-                                                <div class="header-buttons">
-                                                    <BotonCaract @click="abrirCaract"
-                                                        style="flex-shrink: 0; min-width: max-content;"/>
-                                                    <BotonTraspaso @traspasa="onCreaRelacion" 
-                                                                   v-if="hasPermisos(moduloSocatCaract, 'Altas') 
-                                                                         && !georeferido"/>
-                                                </div>
+                                                <BotonCaract @click="abrirCaract"
+                                                    style="flex-shrink: 0; min-width: max-content;"/>
                                             </div>
                                         </template>
                                         <div class="demo-tree panel-nombre">
@@ -61,7 +56,9 @@
                                                     <template #header>
                                                         <div class="header-container">
                                                             <span class="details-header-title">Tipo de región</span>
-                                                            <BotonTraspaso @traspasa="onCreaRelacion" v-if="hasPermisos(moduloSocatCaract, 'Altas')"/>
+                                                            <el-button style="background-color: springgreen;" circle @click="handleManageTiposRegion">
+                                                                <IconoMundo />
+                                                            </el-button>
                                                         </div>
                                                     </template>
                                                     <div class="demo-tree panel-nombre">
@@ -122,6 +119,7 @@
                                                     <div class="header-container">
                                                         <span class="details-header-title">Características asociadas al taxón</span>
                                                         <div style="display: flex; gap: 5px; justify-content: flex-end;">
+                                                            <BotonTraspaso @traspasa="onCreaRelacion" v-if="hasPermisos(moduloSocatCaract, 'Altas')"/>
                                                             <EditarButton  @editar="onEditar" :disabled = "habEdiBorr" v-if="hasPermisos(moduloSocatCaract, 'Cambios')"/>
                                                             <GuardarButton @click="Guardar" :disabled = "habGuardado"
                                                                             style="flex-shrink: 0; min-width: max-content;"
@@ -216,7 +214,6 @@
                 :treeDataProp = "todosLosTiposDeRegion"
                 :tiposDeRegionTreeProp = "tiposRegionTreeData"
                 :tiposDeRegionProp = "todosLosTiposDeRegionTree"
-                :traspaso = "false"
             />
         </DialogForm>
         <DialogForm v-model="dialogFormVisibleCaract" :botCerrar="true" :pressEsc="false" :width="'83%'">
@@ -1512,14 +1509,6 @@
 </script>
 
 <style scoped>
-
-    .header-buttons {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.2px;
-        flex-shrink: 0;
-    }
 
     .rel-caract-container {
         width: 100%;

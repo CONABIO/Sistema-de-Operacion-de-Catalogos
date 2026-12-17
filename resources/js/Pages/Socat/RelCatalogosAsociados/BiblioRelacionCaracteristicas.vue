@@ -320,12 +320,17 @@
         }
 
         try{
-            
+            console.log("Estos son los nodos seleccionados: ", seleccion);
+            console.log("Estas son las bibliografias pasadas: ", idsSeleccionados);
+              
+            console.log("aqui voy a entrar a esta ruta asociar-biblio-caract-bloque");
             const resp = await axios.post('/asociar-biblio-caract-bloque', {
                 idsCaract: seleccion,
                 idsBiblio: idsSeleccionados,
                 idTaxon: props.taxonActual.id
             });
+
+            console.log("Esta es la respuesta: ", resp);
 
         }catch(error){
             

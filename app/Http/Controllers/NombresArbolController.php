@@ -990,7 +990,7 @@ class NombresArbolController extends Controller
         }
     }
 
-    public function altaBiblioNombre(Request $request){
+    public function altaBiblioNombre(RequestAltaRelBiblioNombre $request){
         
         $data = $request->all();
         
@@ -1001,14 +1001,10 @@ class NombresArbolController extends Controller
             DB::beginTransaction();
 
             foreach($idsBiblio as $clave => $valor){
-                Log::info("Esto vale valor");
-                Log::info($valor['id']);
-                Log::info($valor['observacionRel']);
 
                 $rel = RelNombreBiblio::create([
                     'IdNombre' => $taxAct,                    
-                    'IdBibliografia' => $valor['id'],
-                    'Observaciones' => $valor['observacionRel']
+                    'IdBibliografia' => $valor
                 ]);
             }
            

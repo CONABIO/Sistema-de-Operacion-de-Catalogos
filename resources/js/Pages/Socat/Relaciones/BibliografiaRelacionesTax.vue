@@ -37,7 +37,7 @@
                                         :container-class="'main-section'" 
                                         :columnas="columnasDefinidas"
                                         v-model:datos = "tablaRelaciones" 
-                                        v-model:total-items="totalRegistrosLocal"
+                                        v-model:total-items="props.totalRegistros"
                                         :highlight-current-row = "true"
                                         :origen = "true"
                                         :alturaTabla = 320
@@ -160,7 +160,7 @@
   </div>
 </template>
 <script setup>
-    import { ref, h, onMounted, watchEffect, watch} from 'vue';
+    import { ref, h, onMounted, watchEffect } from 'vue';
     import TablaFiltrable from "@/Components/Biotica/TablaFiltrable.vue";
     import { ElLoading, ElMessageBox } from 'element-plus';
     import BotonAceptar from '@/Components/Biotica/BotonAceptar.vue';
@@ -189,8 +189,6 @@
             default: 0
         }
     });
-
-    const totalRegistrosLocal = ref(props.totalRegistros);
 
     const totalRegNom = ref(0);
     const tipRelacion = ref("");
@@ -460,12 +458,6 @@
         bibliografiaRel.value = [];
     });
 
-    watch(
-        () => props.totalRegistros,
-        (nuevoTotal) => {
-            totalRegistrosLocal.value = nuevoTotal;
-        }
-    );
 
 </script>
 <style scoped>
