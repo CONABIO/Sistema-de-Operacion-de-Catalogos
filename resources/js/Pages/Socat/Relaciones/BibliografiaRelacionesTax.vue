@@ -37,7 +37,7 @@
                                         :container-class="'main-section'" 
                                         :columnas="columnasDefinidas"
                                         v-model:datos = "tablaRelaciones" 
-                                        v-model:total-items="props.totalRegistros"
+                                        v-model:total-items="totalRegistrosLocal"
                                         :highlight-current-row = "true"
                                         :origen = "true"
                                         :alturaTabla = 320
@@ -160,7 +160,7 @@
   </div>
 </template>
 <script setup>
-    import { ref, h, onMounted, watchEffect } from 'vue';
+    import { ref, h, onMounted, watchEffect, watch} from 'vue';
     import TablaFiltrable from "@/Components/Biotica/TablaFiltrable.vue";
     import { ElLoading, ElMessageBox } from 'element-plus';
     import BotonAceptar from '@/Components/Biotica/BotonAceptar.vue';
@@ -189,6 +189,8 @@
             default: 0
         }
     });
+
+    const totalRegistrosLocal = ref(props.totalRegistros);
 
     const totalRegNom = ref(0);
     const tipRelacion = ref("");
@@ -234,7 +236,7 @@
     };    
 
     const handleSelectionChange = (seleccionados) => {
-
+        
         relacionAct.value = seleccionados;
 
     };
@@ -376,17 +378,38 @@
     };
 
     const Guardar = async() => {
+        
+        if(relacionAct.value.length > 1 || relacionAct.value.length === 0)
+        {
+            mostrarNotificacion('Error', 
+                                `Se debe seleccionar un solo tipo de relación y una sola bibliografía para continuar con la actualización.`, 
+                                'warning');
 
+            habObservaciones.value = true;
+
+            return;
+        }
+        
         const procederConActualizacion = async () => {
             try {
+
+                const loading = ElLoading.service({
+                    lock: true,
+                    text: "Loading",
+                    spinner: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path fill="none" d="M0 0h200v200H0z"></path><path fill="none" stroke-linecap="round" stroke="#53B0FF" stroke-width="15" transform-origin="center" d="M70 95.5V112m0-84v16.5m0 0a25.5 25.5 0 1 0 0 51 25.5 25.5 0 0 0 0-51Zm36.4 4.5L92 57.3M33.6 91 48 82.7m0-25.5L33.6 49m58.5 33.8 14.3 8.2"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1.1" values="0;-120" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></path><path fill="none" stroke-linecap="round" stroke="#53B0FF" stroke-width="15" transform-origin="center" d="M130 155.5V172m0-84v16.5m0 0a25.5 25.5 0 1 0 0 51 25.5 25.5 0 0 0 0-51Zm36.4 4.5-14.3 8.3M93.6 151l14.3-8.3m0-25.4L93.6 109m58.5 33.8 14.3 8.2"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1.1" values="0;120" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></path></svg>`,
+                    background: 'rgba(255,255,255,0.85)',
+                });
+
                 ElMessageBox.close();
-                const response = await axios.put('/actualiza-RelacionesBiblio', { data: {relCompleta: relacionAct.value, 
-                                                                                        idBiblio: idBibliografia.value,
-                                                                                        observacion: observacionRel.value,
-                                                                                        taxAct: props.taxonAct.id}});
+                const response = await axios.put('/actualiza-RelacionesBiblio', { data: {relCompleta: relacionAct.value[0]['TipoRelacion']['relCompleta'], 
+                                                                                         idBiblio: idBibliografia.value,
+                                                                                         observacion: observacionRel.value,
+                                                                                         taxAct: props.taxonAct.id}});
 
                 tablaRelaciones.value = response.data;
                 habObservaciones.value = true;
+
+                loading.close();
 
                 mostrarNotificacion('Actualización Exitosa', `Las observaciones se actualizaron correctamente.`, 'success');
             } catch (apiError) {
@@ -413,6 +436,7 @@
             ])
             ])
         }).catch(() => { });
+
     }
 
     const columnasDefinidasBiblio = ref([
@@ -436,6 +460,12 @@
         bibliografiaRel.value = [];
     });
 
+    watch(
+        () => props.totalRegistros,
+        (nuevoTotal) => {
+            totalRegistrosLocal.value = nuevoTotal;
+        }
+    );
 
 </script>
 <style scoped>

@@ -1,5 +1,5 @@
 <script setup>
-  import { ref, onMounted, triggerRef, h, computed, onUnmounted, nextTick  } from 'vue';
+  import { ref, onMounted, triggerRef, h, computed, onUnmounted, nextTick } from 'vue';
   import { InfoFilled, MessageBox, Setting, HelpFilled, Grid, View, ArrowLeft, ArrowRight } from '@element-plus/icons-vue';
   import DialogForm from '@/Components/Biotica/DialogGeneral.vue';
   import FormNombre from '@/Pages/Socat/NombreTaxonomico/FormNombre.vue';
@@ -576,7 +576,6 @@
   }
 
   const handleChange = async (value) => {
-    console.log("cuanto vale :", value); 
 
     const loading = ElLoading.service({
           lock: true,
@@ -1683,8 +1682,7 @@ const showAscendants = async () => {
                       <TablaFiltrable
                         :columnas = "columnasDefinidas"
                         :datos = "tablaNomenclatura"
-                        :opciones-filtro = "opcionesFiltroNomenclatura"
-                        :totalItems = "totalRegNom"
+                        v-model:totalItems="totalRegNom"
                         :itemsPerPage = 2
                         :mostrarBiblio = "true"
                         :mostrarAcci = "true"
@@ -1768,9 +1766,9 @@ const showAscendants = async () => {
               </el-button>
             </div>
 
-            <div v-if="conteoReg > 0">
+            <!--div v-if="conteoReg > 0">
               Reg. Totales: {{ conteoReg }}
-            </div>
+            </div-->
 
             <div class="pagination-right">
 
