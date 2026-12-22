@@ -6,9 +6,10 @@ use App\Models\CategoriasTaxonomicas;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class CategoriaTaxonomicaController extends Controller
@@ -41,6 +42,29 @@ class CategoriaTaxonomicaController extends Controller
         ]);
     }
 
+    public function cargaCatTax(){
+        Log::info("Estoy entrando a la funcion correcta del controlador");
+        $todosLosNodosPlanos = CategoriasTaxonomicas::query()
+            ->orderBy('IdNivel1')
+            ->orderBy('IdNivel2')
+            ->orderBy('IdNivel3')
+            ->orderBy('IdNivel4')
+            ->orderBy('IdNivel5')
+            ->orderBy('IdNivel6')
+            ->orderBy('IdNivel7')
+            ->orderBy('IdNivel8')
+            ->orderBy('IdNivel9')
+            ->orderBy('IdNivel10')
+            ->orderBy('IdNivel11')
+            ->orderBy('IdNivel12')
+            ->get();
+
+
+        $treeDataParaVisualizacion = $this->buildTreeFromParentId($todosLosNodosPlanos);
+        
+        return response()->json([ 'treeDataProp' => $treeDataParaVisualizacion,
+                                  'flatTreeDataProp' => $todosLosNodosPlanos,]);
+    }
 
     private function buildTreeFromParentId(Collection $nodes): array
     {
@@ -95,44 +119,9 @@ class CategoriaTaxonomicaController extends Controller
     }
 
 
-    /* private function buildTreeFromLevels(Collection $nodes): array
-    {
-        if ($nodes->isEmpty()) {
-            return [];
-        }
-
-        $tree = [];
-        $nodeMap = [];
-
-        foreach ($nodes as $node) {
-            $nodeArray = $node->toArray();
-            $nodeArray['children'] = [];
-
-            $levels = [];
-            for ($i = 1; $i <= self::MAX_NIVELES; $i++) {
-                $levels[] = $node->{"IdNivel{$i}"};
-            }
-
-            $key = 'L' . implode('_', array_filter($levels, fn($v) => $v > 0));
-            $nodeMap[$key] = $nodeArray;
-
-            $parentKeyArray = array_filter($levels, fn($v) => $v > 0);
-            array_pop($parentKeyArray);
-            $parentKey = 'L' . implode('_', $parentKeyArray);
-
-            if (count($parentKeyArray) > 0 && isset($nodeMap[$parentKey])) {
-                $nodeMap[$parentKey]['children'][] = &$nodeMap[$key];
-            } else {
-                $tree[] = &$nodeMap[$key];
-            }
-        }
-
-        return $tree;
-    }
- */
-
     public function store(Request $request)
     {
+
         $levelRules = [];
         for ($i = 1; $i <= self::MAX_NIVELES; $i++) {
             $levelRules["IdNivel{$i}"] = 'required|integer';
@@ -147,8 +136,9 @@ class CategoriaTaxonomicaController extends Controller
 
         $categoria = CategoriasTaxonomicas::create($validatedData);
 
-        return redirect()->route('categorias-taxonomicas.index')
-            ->with('newNodeId', $categoria->IdCategoriaTaxonomica);
+        return response()->json([
+            'newNowId' => $categoria->IdCategoriaTaxonomica
+        ], 200);
     }
 
     public function update(Request $request, CategoriasTaxonomicas $categoria_taxonomica)
@@ -163,9 +153,10 @@ class CategoriaTaxonomicaController extends Controller
 
         $categoria_taxonomica->update($validatedData);
 
-        return redirect()->route('categorias-taxonomicas.index')
-            ->with('newNodeId', $categoria_taxonomica->IdCategoriaTaxonomica)
-            ->with('success', 'Categoría modificada con éxito.');
+        return response()->json([
+                'success' => 'Categoría modificada con éxito.',
+                'newNowId' => $categoria_taxonomica->IdCategoriaTaxonomica
+        ], 200);
     }
 
 
@@ -173,31 +164,42 @@ class CategoriaTaxonomicaController extends Controller
     {
         if ($categoria_taxonomica->IdCategoriaTaxonomica < 132) {
             throw ValidationException::withMessages([
-                'message' => 'No es posible eliminar esta categoria taxonómica porque es parte de la información del sistema.'
+                'message' => 'No es posible eliminar esta categoría taxonómica porque es parte de la información del sistema.'
             ]);
         }
 
         $tieneHijos = CategoriasTaxonomicas::where('IdAscendente', $categoria_taxonomica->IdCategoriaTaxonomica)->exists();
         if ($tieneHijos) {
             throw ValidationException::withMessages([
-                'message' => 'No se puede eliminar porque tiene categorías dependientes (sub-niveles).'
+                'message' => 'No se puede eliminar porque tiene categorías dependientes (subniveles).'
+            ]);
+        }
+
+        $tieneNombres = DB::connection('catcentral')->table('Nombre')
+            ->where('IdCategoriaTaxonomica', $categoria_taxonomica->IdCategoriaTaxonomica)
+            ->exists();
+
+        if ($tieneNombres) {
+            throw ValidationException::withMessages([
+                'message' => 'No es posible eliminar esta categoría taxonómica porque tiene nombres asociados.'
             ]);
         }
 
         try {
             $categoria_taxonomica->delete();
-            return redirect()->route('categorias-taxonomicas.index')->with('success', 'Categoría eliminada con éxito.');
+
+            return response()->json([
+                'success', 'Categoría eliminada con éxito.',
+            ],200);    
         } catch (QueryException $e) {
             if ($e->getCode() === "23000" || (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1451)) {
                 throw ValidationException::withMessages([
-                    'message' => 'No es posible eliminar esta categoría porque tiene nombres asociados'
+                    'message' => 'No es posible eliminar esta categoría porque tiene nombres asociados.'
                 ]);
             }
             throw $e;
         }
     }
-
-
 
     public function updateIcon(Request $request, CategoriasTaxonomicas $categoriaTaxonomica)
     {
@@ -209,7 +211,8 @@ class CategoriaTaxonomicaController extends Controller
             'RutaIcono' => $request->RutaIcono,
         ]);
 
-        return redirect()->route('categorias-taxonomicas.index')
-            ->with('success', 'Ícono actualizado.');
+        return response()->json([
+            'success' => 'Ícono actualizado.'
+        ], 200);    
     }
 }

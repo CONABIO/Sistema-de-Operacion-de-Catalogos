@@ -10,21 +10,46 @@
       <el-main>
         <el-form ref="formRef" :model="nombreTax" :rules="rules" label-width="180px" label-position="left">
           <el-row :gutter="21">
-              <el-col :span="16">
-                <span class="subtitulo" style="color: red;">
-                  Taxón seleccionado: {{ taxonAct?.label }}
-                </span>
+              <el-col :span="16" v-if="taxonActual.length === 0">
+                <!--span class="subtitulo" style="color: red;">
+                  {{ etiquetaTaxActual }}
+                </span-->
+                <div class="details-title">
+                  <span class="details-title-text">
+                    Taxón Actual: 
+                  </span>
+                  <Logo class="details-title-icon" v-if="taxonAct?.completo?.categoria?.RutaIcono" :rutaCategoria="taxonAct?.completo?.categoria?.RutaIcono" 
+                            :textoInfo ="taxonAct?.completo?.categoria?.NombreCategoriaTaxonomica"/>
+                  <span class="details-title-text">
+                    {{ props.taxonAct.label }}
+                  </span>
+                </div>
+              </el-col>
+              <el-col :span="16" v-else>
+                <!--span class="subtitulo" style="color: red;">
+                  {{ etiquetaTaxActual }}
+                </span-->
+                <div class="details-title">
+                  <span class="details-title-text">
+                    Taxón ascendente: 
+                  </span>
+                  <Logo class="details-title-icon" v-if="taxonActual?.completo?.categoria?.RutaIcono" :rutaCategoria="taxonActual?.completo?.categoria?.RutaIcono" 
+                            :textoInfo ="taxonActual?.completo?.categoria?.NombreCategoriaTaxonomica"/>
+                  <span class="details-title-text">
+                    {{ taxonActual.label }}
+                  </span>
+                </div>
               </el-col>
 
               <el-col :span="8" >
                   <div class="botonera-biotica">
-                    <NuevoButton v-if="hasPermisos('MnuNomCientifico', 'Altas')"
+                    <NuevoButton v-if="hasPermisos('MnuCatNombres', 'Altas')"
                                 @crear="nuevoTax" toolPosicion="bottom" :habActTax="habNuevo"
                                 style="flex-shrink: 0;"/>
-                    <EditarButton v-if="hasPermisos('MnuNomCientifico', 'Cambios')"
+                    <EditarButton v-if="hasPermisos('MnuCatNombres', 'Cambios')"
                                 @editar="editarTax()" toolPosicion = 'bottom' :habActTax = 'habMod' 
                                 style="flex-shrink: 0;"/>
-                    <EliminarButton v-if="hasPermisos('MnuNomCientifico', 'Bajas')" 
+                    <EliminarButton v-if="hasPermisos('MnuCatNombres', 'Bajas')" 
                                 @eliminar="borrarDatos()" toolPosicion = 'bottom' :habActTax = 'habElim' 
                                 style="flex-shrink: 0;"/>
                     <!--Juan Carlos - 05/02/2026 - https://ecoinformatica.atlassian.net/browse/SOCAT-6
@@ -37,17 +62,33 @@
               </el-col>
           </el-row>
           <el-form-item label = "Nivel taxonómico" prop="catTax" style="max-width: 400px;">
-            <el-select v-model="nombreTax.catTax"  
-                       placeholder = "Nivel taxonómico" 
-                       popper-class="select-verde-dropdown"
-                       :disabled = nivelAct>
-              <el-option
-                v-for="item in categorias"
-                      :key="item.id"
-                      :label="item.label"
-                      :value="item.id">
-              </el-option>
-            </el-select>
+            <div style="display: flex; gap: 8px; width: 100%; align-items: center;">
+              <el-select ref="selectNivelTax"
+                        v-model="nombreTax.catTax"  
+                        placeholder = "Nivel taxonómico" 
+                        popper-class="select-verde-dropdown"
+                        :disabled = nivelAct
+                        @change="categoriaAlta">
+                <el-option
+                  v-for="item in categorias"
+                        :key="item.id"
+                        :label="item.label"
+                        :value="item.id">
+                </el-option>
+              </el-select>
+              <el-tooltip class="item" effect="dark" content="Catálogo de Categorias taxonómicas" placement="bottom">
+                  <el-button 
+                            @click="carga_CatTax"
+                            class="btn-cat-tax"
+                            type="primary" 
+                            circle style="background-color: #148A11; border-color: #985ede; margin-left: 10px;"
+                            :disabled = habCatTax>
+                      <img src="/storage/images/icono-CatTax.png" 
+                           class="img-cat-tax"
+                           alt="Categorías taxonómicas" />
+                  </el-button>
+                </el-tooltip>
+            </div> 
           </el-form-item>   
           <el-form-item label = "Estatus: " prop="estatusTax">
             <div>
@@ -62,13 +103,14 @@
           <el-tabs type="card" v-model="tabInicial">
             <el-tab-pane label="Taxón" name="taxon">
               <el-form-item label = "Taxón" prop = "nombreTaxon">
-                <el-input type="text" 
-                                maxlength="100" 
-                                v-model="nombreTax.nombreTaxon"
-                                placeholder="Nombre taxón" 
-                                show-word-limit 
-                                @keydown="onPressSistC"
-                                :disabled="habAltEdic" />
+                <el-input ref="inputNombreTaxon"
+                          type="text" 
+                          maxlength="100" 
+                          v-model="nombreTax.nombreTaxon"
+                          placeholder="Nombre taxón" 
+                          show-word-limit 
+                          @keydown="onPressSistC"
+                          :disabled="habAltEdic"/>
               </el-form-item>
               <el-form-item label="Nombre autoridad" prop="nombreAutoridad">
                 <el-input type="textarea" 
@@ -98,7 +140,7 @@
                           show-word-limit placeholder="Sistema de clasificación"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic"
-                          v-model="nombreTax.sistClassDicc" />
+                          v-model="nombreTax.sistClassDicc"/>
               </el-form-item>
               <el-form-item label="Cita nomenclatural" prop="citaNomenclatural">
                 <el-input type="text" 
@@ -106,7 +148,7 @@
                           show-word-limit placeholder="Cita nomenclatural"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic"
-                          v-model="nombreTax.citaNomenclatural" />
+                          v-model="nombreTax.citaNomenclatural"/>
               </el-form-item>
               <el-form-item label="Anotación al taxón" prop="anotacionTaxon">
                 <el-input type="textarea" 
@@ -115,7 +157,7 @@
                           placeholder="Anotación al taxón"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic" 
-                          v-model="nombreTax.anotacionTaxon" />
+                          v-model="nombreTax.anotacionTaxon"/>
               </el-form-item>
               <el-form-item label="Otras observaciones" prop="otrasObservaciones">
                 <el-input type="text" 
@@ -124,7 +166,7 @@
                           placeholder="Otras observaciones"
                           @keydown="onPressSistC" 
                           :disabled="habAltEdic"
-                          v-model="nombreTax.otrasObservaciones" />
+                          v-model="nombreTax.otrasObservaciones"/>
               </el-form-item>
             </el-tab-pane>
 
@@ -236,7 +278,7 @@
                                     v-model="idInvasora" 
                                     @keydown="onPressSistC"
                                     :disabled="autorAct" 
-                                    :value="idInvasora" />
+                                    :value="idInvasora"/>
                         </el-row>
                       </el-col>
                       <el-col :span='6'>
@@ -245,7 +287,7 @@
                           <el-input placeholder="Comentarios SNIB" 
                                     v-model="comentariosSnib" 
                                     @keydown="onPressSistC"
-                                    :disabled="true" />
+                                    :disabled="true"/>
                         </el-row>
                       </el-col>
                       <el-col :span='2'>
@@ -265,19 +307,7 @@
                     <br>
                     <el-row :gutter='25'>
                       <el-col :span="24">
-                        <!--p></p>
-                        <el-row>
-                          Homonimia SNIB
-                        </el-row>
-                        <el-row>
-                          <el-input type="input" 
-                                    placeholder="Homonimia SNIB" 
-                                    v-model="homonimiaSnib"
-                                    show-word-limit 
-                                    @keydown="onPressSistC" 
-                                    :disabled="autorAct" 
-                                    maxlength="255" />
-                        </el-row-->
+                        
                         <el-form-item label = "Homonimia SNIB" prop = "homonimiaSnib">
                           <el-input type="text" 
                                           placeholder="Homonimia SNIB" 
@@ -285,7 +315,7 @@
                                           show-word-limit 
                                           @keydown="onPressSistC"
                                           :disabled="autorAct"
-                                          maxlength="255"  />
+                                          maxlength="255"/>
                         </el-form-item>
                       </el-col>
                     </el-row>
@@ -309,7 +339,7 @@
                                     show-word-limit 
                                     @keydown="onPressSistC"
                                     :disabled="autorAct"
-                                    maxlength="255" />
+                                    maxlength="255"/>
                         </el-row>
                       </el-col>
                       <el-col :span='8'>
@@ -320,8 +350,7 @@
                                     show-word-limit 
                                     @keydown="onPressSistC"
                                     :disabled="autorAct"
-                                    maxlength="255"
-                                    />
+                                    maxlength="255"/>
                         </el-row>
                       </el-col>
                     </el-row>
@@ -356,6 +385,14 @@
       </DialogComSnib>
     </div>
 
+    <div>
+      <DialogComSnib v-model="dialogFormVisibleCatTax" :botCerrar="true" :pressEsc="true">
+        <CatCategTax @cerrar="closeCatTax" :treeDataProp="categoriasCatalogo.treeDataProp"
+                                                  :flatTreeDataProp="categoriasCatalogo.flatTreeDataProp"
+                                                  :accion = "'cerrar'" />
+      </DialogComSnib>
+    </div>
+
     <Teleport to="body">
       <NotificacionExitoErrorModal :visible="notificacionVisible" :titulo="notificacionTitulo"
         :mensaje="notificacionMensaje" :tipo="notificacionTipo" :duracion="notificacionDuracion"
@@ -374,6 +411,7 @@
   import CurpAutorTax from '@/Pages/Socat/Autores/CuerpoAutorTaxon.vue';
   import CurpGruposTax from '@/Pages/Socat/Grupos/CuerpoGrupoTaxon.vue';
   import ComenSnibNom from '@/Pages/Socat/NombreTaxonomico/ComentariosSnibNombre.vue';
+  import CatCategTax from '@/Pages/Socat/Categorias/CuerpoCategoriasTaxonomicas.vue';
   import NuevoButton from '@/Components/Biotica/NuevoButton.vue';
   import EditarButton from '@/Components/Biotica/EditarButton.vue';
   import EliminarButton from '@/Components/Biotica/EliminarButton.vue';
@@ -388,12 +426,21 @@
   import BotonSalir from '@/Components/Biotica/SalirButton.vue';
   import GuardarButton from '@/Components/Biotica/GuardarButton.vue';
   import { showConfirmMessage } from '@/Composables/mensajeConfirm';
+  import Logo from '@/Components/Biotica/LogoCategoria.vue';
 
   const { permisos, usuario } = usePermisos();
 
   const page = usePage();
 
   const taxon = ref('');
+
+  const taxonActual = ref([]);
+  const etiquetaTaxActual = ref("");
+
+  const selectNivelTax = ref(null);
+  const inputNombreTaxon = ref(null);
+
+  const categoriasCatalogo = ref([]);
 
   const hasPermisos = (etiqueta, modulo) => {
       
@@ -405,6 +452,22 @@
   const abrirAutorTaxon = () => {
     dialogFormVisibleAutor.value = true;
   };
+
+  const categoriaAlta = async () =>{
+    if(props.taxonAct.completo.categoria.IdCategoriaTaxonomica === nombreTax.catTax){
+      const taxonPadre = await axios.get(`/carga-taxon/${props.taxonAct.completo.IdNombreAscendente}`);
+      taxonActual.value = taxonPadre.data[0];
+      etiquetaTaxActual.value = "Taxón ascendente: " + taxonActual.value.label;
+      idNom.value = taxonActual.value.IdNombre;
+      await AltaEstatus();
+    }else{
+      taxonActual.value = props.taxonAct;
+      etiquetaTaxActual.value = "Taxón ascendente: " + taxonActual.value.label;
+      idNom.value = taxonActual.value.completo.IdNombre;
+      await AltaEstatus();
+    }
+    
+  }
 
   const props = defineProps({
     autTaxEdit: [],
@@ -460,6 +523,8 @@
   const tabInicial = ref("taxon");
 
   const relnomcat = ref(0);
+
+  const habCatTax = ref(true);
 
   const habGuardar = ref(true);
 
@@ -517,6 +582,7 @@
   const dialogFormVisibleGrupos = ref(false);
   const dialogFormVisibleComentarios = ref(false);
   const dialogFormVisibleAutor = ref(false);
+  const dialogFormVisibleCatTax = ref(false);
 
   const notificacionTitulo = ref('');
   const notificacionMensaje = ref('');
@@ -586,6 +652,12 @@
 
   const autTaxComp = ref('')
 
+  const closeCatTax = () =>{
+    dialogFormVisibleCatTax.value = false;
+    nombreTax.catTax = "";
+    cargaCategorias();
+  }
+
   const recibeAutores = (autores, autoridadTax) =>{
     listAutorTax.value = autores.value;
     autorComp.value = autoridadTax.value.trim();
@@ -598,9 +670,12 @@
     estCor.value = true;
     estSin.value = true;
     estNa.value = true;
+
     estNd.value = true;
     habGuardar.value = true;
     
+    etiquetaTaxActual.value = "Taxón seleccionado: " + props.taxonAct.label;
+
     Object.assign(nombreTax, {
       nombreTaxon : props.taxonAct?.completo?.Nombre || '',
       nombreAutoridad : props.taxonAct?.completo?.NombreAutoridad || '',
@@ -693,10 +768,10 @@
 
   };
 
-    const cerrarDialogo = () => {
-          tabInicial.value = "taxon";
-          emit('cerrar');
-    };
+  const cerrarDialogo = () => {
+      tabInicial.value = "taxon";
+      emit('cerrar');
+  };
 
   const carga_Grupos = () => {
     dialogFormVisibleGrupos.value = true;
@@ -785,6 +860,10 @@
         console.log("Se presentó un error en la recuperación de los datos");
       }
     }
+    const response = await axios.get('cargaCategoriasTax');
+    if(response.status === 200){
+      categoriasCatalogo.value = response.data
+    }
   };
 
   const cargaValSnib = async () => {
@@ -857,9 +936,9 @@
   };
 
   const AltaEstatus = async () =>{
-    if(props.taxonAct.completo.categoria.IdNivel1 < 4)
+    if(taxonActual.value.completo.categoria.IdNivel1 < 4)
       {
-        nombreTax.estatusTax = props.taxonAct.completo.Estatus; 
+        nombreTax.estatusTax = taxonActual.value.completo.Estatus; 
         estCor.value = true;
         estSin.value = true;
         estNa.value= true;
@@ -867,7 +946,7 @@
         return; 
 
       }
-      switch(props.taxonAct.completo.Estatus){
+      switch(taxonActual.value.completo.Estatus){
         case 2:
           estCor.value = false;
           estSin.value = false;
@@ -879,13 +958,8 @@
           estSin.value = false;
           estNa.value = false;
           estNd.value = false;
-          console.log("valido: ", estCor.value, 
-                      "sinonimo: ", estSin.value,
-                      "na: ", estNa.value,
-                      "Nd: ", estNd.value);
         break;
         case 6:
-        console.log("Entre a case 9");
           estCor.value = true;
           estSin.value = true;
           estNa.value = false;
@@ -926,7 +1000,7 @@
     valSnib.value = '';
     habGuardar.value = false;
 
-    const resp = await AltaEstatus();
+    //await AltaEstatus();
     
     nombreTax.nombreTaxon = '';
     nombreTax.nombreAutoridad = '';
@@ -957,9 +1031,16 @@
     estPubN.value = false;
     listAutores.value = [];
     numEjemp.value = 0;
+    habCatTax.value= false;
+
+    tabInicial.value = 'taxon';
+
+    await nextTick();
+
+    selectNivelTax.value?.focus();
   };
 
-  const editarTax = () => {
+  const editarTax = async() => {
     if (props.taxonAct.completo.categoria.IdNivel1 < 5) {
       actGrupo.value = false;
     }
@@ -985,6 +1066,12 @@
     estNd.value = false;
     habGuardar.value = false;
     CambioEstatus();
+
+    tabInicial.value = 'taxon';
+
+    await nextTick();
+
+    inputNombreTaxon.value?.focus();
   };
 
   const CambioEstatus = () => {
@@ -1014,17 +1101,13 @@
           estNa.value = false;
           estNd.value = false;
           break;
-        case 6:
+        case 6, -9:
           estCor.value = response.data != 1 ? true : false;
           estSin.value = response.data != 1 ? true : false;
           estNa.value = false;
           estNd.value = false;
           break;
-        case -9:
-          estCor.value = response.data != 1 ? true : false;
-          estSin.value = response.data != 1 ? true : false;
-          estNa.value = false;
-          estNd.value = false;
+        default:
           break;
       }
     });
@@ -1114,7 +1197,6 @@
 
       }
       catch(error){
-        console.log("este es el error: ", error);
           if (error.response.status === 422) {
               const errorMessages = Object.values(error.response.data.errors).flat();
               errorMessages.forEach(msg => {
@@ -1134,20 +1216,26 @@
     dialogFormVisibleAutor.value = true;
   };
 
+  const carga_CatTax = () =>{
+    dialogFormVisibleCatTax.value = true;
+  }
+
   const muestraFiltros = () => {
     nombreTax.nombreAutoridad = autTaxComp.value;
   };
 
-  const onPressSistC = async (e) => {
-    let allowedKeys = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-      21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+  const onPressSistC = (e) => {
+    const blockedKeys = [
+        0, 1, 2, 3, 4, 5, 6, 7, 10,
+        11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+        21, 22, 23, 24, 25, 26, 27, 28, 29, 30
     ];
 
-    if (allowedKeys.indexOf(e.keyCode) > -1) {
-      event.preventDefault();
-      return false;
+    if (blockedKeys.includes(e.keyCode)) {
+        e.preventDefault();
+        return false;
     }
-  };
+};
 
   const resetForm = () => {
     nombreTax.nombreTaxon = '';
@@ -1198,21 +1286,60 @@
     notificacionVisible.value = false;
   };
 
+  const validarFormulario = async () => {
+
+      if (!formRef.value) return false;
+
+      const camposScat = [
+          'grpSelec',
+          'nivelRev',
+          'estado',
+          'homonimiaSnib'
+      ];
+
+      try {
+
+          await formRef.value.validate();
+
+          return true;
+
+      } catch (errores) {
+
+          const camposInvalidos = Object.keys(errores);
+
+          const primerCampo = camposInvalidos[0];
+
+          // Determinar la pestaña a la que pertenece el campo
+          if (camposScat.includes(primerCampo)) {
+              tabInicial.value = 'scat';
+          } else {
+              tabInicial.value = 'taxon';
+          }
+
+          // Esperar a que Vue actualice la pestaña
+          await nextTick();
+
+          // Desplazarse al campo que contiene el error
+          formRef.value.scrollToField(primerCampo);
+
+          // Recuperar el mensaje específico de validación
+          const mensaje = errores[primerCampo]?.[0]?.message
+              || 'Por favor, complete todos los campos requeridos.';
+
+          mostrarNotificacion(
+              "Aviso",
+              mensaje,
+              "Error",
+              5000
+          );
+
+          return false;
+      }
+  };
+
   const Guardar = async () =>{
     
-    if (!formRef.value) return;
-    
-    const esValido = await formRef.value.validate().then(() => true).catch(() => false);
-
-    if (!esValido) {
-      await mostrarNotificacion(
-        "Aviso",
-        'Por favor, complete todos los campos requeridos.',
-        "Error",
-        5000
-      );
-      return;
-    }
+    if (!await validarFormulario()) return;
 
     const estadoPub = await cambioPublico(nombreTax.estado);
     
@@ -1242,7 +1369,7 @@
     {
       catTax = props.catNuevoTax.IdCategoriaTaxonomica;
     }
-    else{
+       else{
       if(typeof nombreTax.catTax === 'number'){
         catTax = nombreTax.catTax;
       }else{
@@ -1250,13 +1377,27 @@
         catTax = categ;
       }
     }
+    
 
     if(!props.nuevoTax){
-      if(props.taxonAct.completo.categoria.IdNivel3 === 0){
-        IdAscOblig = props.taxonAct.completo.IdNombre;
-      }
-      else{
-        IdAscOblig = props.taxonAct.completo.IdAscendObligatorio;
+      if(taxonActual.value !== undefined &&
+         taxonActual.value !== null &&
+         taxonActual.value !== '' &&
+         (!Array.isArray(taxonActual.value) || taxonActual.value.length > 0)){
+        if(taxonActual.value.completo.categoria.IdNivel3 === 0){
+          IdAscOblig = taxonActual.value.completo.IdNombre;
+        }
+        else{
+
+          IdAscOblig = taxonActual.value.completo.IdAscendObligatorio;
+        }
+      }else{
+        if(props.taxonAct.completo.categoria.IdNivel3 === 0){
+          IdAscOblig = props.taxonAct.completo.IdNombre;
+        }
+        else{
+          IdAscOblig = props.taxonAct.completo.IdAscendObligatorio;
+        }
       }
     }else{
       IdAscOblig = 1;
@@ -1265,6 +1406,9 @@
 
     let params;
     let res;
+    let IdAscendente;
+    let nivel;
+    let esReino;
 
     switch(accion.value){
                 case 'crear':
@@ -1278,6 +1422,21 @@
                     );
                     return;
                   }
+                
+                  if(catTax === props.taxonAct.completo.categoria.IdCategoriaTaxonomica){
+                      IdAscendente = taxonActual.value.id;
+                      nivel = "mismoNivel";
+                  }else{
+                      IdAscendente = props.taxonAct.id;
+                      nivel = "nivelInferior";
+                  }
+
+                  if(nombreTax.catTax === 1){
+                    esReino = true;
+                  }else{
+                    esReino = props.nuevoTax;
+                  }
+
                   params = {
                     scat:{
                       Grupo: grupoScat,
@@ -1291,7 +1450,7 @@
                     },
 
                     nombreTaxon:{
-                      IdAscendente: props.taxonAct.id,
+                      IdAscendente: IdAscendente,
                       IdAscenOblig: IdAscOblig,
                       NombreTax: nombreTax,
                       alias: usuario.user.Alias,
@@ -1302,7 +1461,7 @@
                       listAutor: listAutorTax.value,
                     },
                     
-                    raiz:props.nuevoTax
+                    raiz:esReino
                   };
                   
                   if(props.nuevoTax){
@@ -1310,13 +1469,11 @@
                   }
 
                   try{
-                      
                       const response = await axios.post(`/nombres-store`, params);
                       emit('cerrar', false);
-                      emit('resultadoAlta', response.data.nombreNuevo);
+                      emit('resultadoAlta', response.data.nombreNuevo, nivel);
                   }
                   catch(error){
-                    console.log("este es el error: ", error);
                       if (error.response.status === 422) {
                           const errorMessages = Object.values(error.response.data.errors).flat();
                           errorMessages.forEach(msg => {
@@ -1330,7 +1487,7 @@
                       }
                   }
                 break;
-                case 'editar':  
+                case 'editar':{  
                 
                   const confirmado = await showConfirmMessage({
                       title: 'Confirmar modificación',
@@ -1340,7 +1497,6 @@
                   if (!confirmado) {
                       return;
                   }
-                  console.log("Esto es props taxAct: ", listAutorTax.value);
                   if(Array.isArray(listAutorTax.value) && 
                                         listAutorTax.value.length === 0){
                     await mostrarNotificacionError(
@@ -1384,7 +1540,6 @@
                       emit('regresaTaxMod', response.data.nombreMod);
                   }
                   catch(error){
-                    console.log("este es el error: ", error);
                       if (error.response.status === 422) {
                           const errorMessages = Object.values(error.response.data.errors).flat();
                           errorMessages.forEach(msg => {
@@ -1397,7 +1552,8 @@
                           });
                       }
                   }
-                break;
+                 break;
+                }
                 default:
                 break;
               } 
@@ -1425,6 +1581,22 @@
 </script>
 
 <style scoped>
+
+
+  .details-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    color: red 
+  }
+
+  .details-title-icon {
+    width: 25px;
+    height: 25px;
+    flex-shrink: 0;
+  }
 
   /*Juan Carlos 17/02/2026
   Esta funcion se agrega para evitar el conflicto de tailwind con element-plus
@@ -1694,4 +1866,39 @@
 .select-verde-dropdown .el-select-dropdown__item.is-hovering:not(.is-selected) {
   background-color: rgb(240, 245, 239)  !important;
 }
+
+:deep(.el-input__inner) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+:deep(.el-input__inner:focus) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.btn-cat-tax {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0;
+    margin-left: 10px;
+    background-color: transparent;
+    border: none;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.img-cat-tax {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
 </style>

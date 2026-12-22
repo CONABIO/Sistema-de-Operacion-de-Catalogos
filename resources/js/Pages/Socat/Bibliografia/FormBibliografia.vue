@@ -20,6 +20,7 @@ const form = ref({
     IdBibliografia: null,
     Autor: '', Anio: '', TituloSubPublicacion: '', TituloPublicacion: '',
     EditoresCompiladores: '', EditorialPaisPagina: '', NumeroVolumenAnio: '', ISBNISSN: '',
+    Observaciones: ''
 });
 
 const mapaIndices = {
@@ -51,6 +52,11 @@ const rules = {
         { max: 255, message: 'Máximo 255 caracteres', trigger: ['blur', 'change'] },
         { pattern: /^(?!.*  ).+$/, message: "No se permite ingresar más de un espacio seguido.", trigger: ["blur", "change"] },
     ],
+    Observaciones: [
+        { whitespace: true, message: 'No puede contener solo espacios en blanco', trigger: 'blur' },
+        { max: 255, message: 'Máximo 255 caracteres', trigger: ['blur', 'change'] },
+        { pattern: /^(?!.*  ).+$/, message: "No se permite ingresar más de un espacio seguido.", trigger: ["blur", "change"] },
+    ],
 };
 
 
@@ -70,7 +76,7 @@ const listaOrdenada = ref(ORDEN_ORIGINAL.map(item => ({ ...item })));
 
 watch(() => props.biblioEdit?.IdBibliografia, (newId) => {
     if (props.biblioEdit && Object.keys(props.biblioEdit).length > 0) {
-        form.value = { ...props.biblioEdit };
+        form.value = { ...props.biblioEdit, Anio: props.biblioEdit.Anio ? String(props.biblioEdit.Anio).trim() : '' };
 
         if (props.biblioEdit.OrdenCitaCompleta) {
             const strOrden = props.biblioEdit.OrdenCitaCompleta.toString().trim();
@@ -152,6 +158,8 @@ const submitForm = async () => {
     try {
         const isValid = await biblioFormRef.value.validate();
         if (isValid) {
+            mostrarModalOrden.value = false;
+
             const ordenString = listaOrdenada.value
                 .map(item => mapaIndices[item.id])
                 .join('');
@@ -167,6 +175,7 @@ const submitForm = async () => {
         ElMessage.error('Por favor, complete los campos obligatorios.');
     }
 };
+
 
 const guardarOrden = () => {
     mostrarModalOrden.value = false;
@@ -209,8 +218,9 @@ const cerrarDialogo = () => emit('cerrar');
                     </el-col>
                     <el-col :span="12">
                         <el-form-item prop="Anio">
-                            <template #label><span class="form-number">{{ orden.Anio }}</span> Año(s)</template>
-                            <el-input v-model="form.Anio" maxlength="50" show-word-limit placeholder="Año"></el-input>
+                            <template #label><span class="form-number">{{ orden.Anio }}</span>Año(s)</template>
+                            <el-input type="textarea" v-model="form.Anio" maxlength="50" show-word-limit
+                            :autosize="{ minRows: 1, maxRows: 3 }" resize="none"  placeholder="Año"></el-input>
                         </el-form-item>
                     </el-col>
                 </el-row>
@@ -278,16 +288,23 @@ const cerrarDialogo = () => emit('cerrar');
                     </el-col>
 
                 </el-row>
-                <el-col :span="25">
-                    <el-form-item label="Referencia completa">
-                        <el-input type="textarea" v-model="referenciaCompleta" :rows="5" readonly disabled></el-input>
-                    </el-form-item>
-                </el-col>
+                <el-row :gutter="10">
+                    <el-col :span="12">
+                        <el-form-item label="Observaciones">
+                            <el-input type="textarea" v-model="form.Observaciones" :rows="5" ></el-input>
+                        </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                        <el-form-item label="Referencia completa">
+                            <el-input type="textarea" v-model="referenciaCompleta" :rows="5" readonly disabled></el-input>
+                        </el-form-item>
+                    </el-col>
+                </el-row>
             </el-form>
         </div>
     </div>
 
-    <el-dialog v-model="mostrarModalOrden" width="1000px" append-to-body class="custom-dialog-style">
+    <el-dialog v-model="mostrarModalOrden" width="1000px" append-to-body  destroy-on-close  class="custom-dialog-style">
         <template #header>
             <div class="header-oval modal-header-fix">
                 <h3>Modificar orden de la referencia</h3>
@@ -383,15 +400,6 @@ const cerrarDialogo = () => emit('cerrar');
     margin-bottom: 22px;
 }
 
-:deep(.el-form-item__label) {
-    font-weight: 500 !important;
-    padding-bottom: 4px !important;
-    line-height: normal !important;
-    font-size: 0.9em;
-    color: #606266;
-}
-
-
 .form-number {
     display: inline-flex;
     align-items: center;
@@ -401,9 +409,9 @@ const cerrarDialogo = () => emit('cerrar');
     background-color: #409eff;
     color: white;
     border-radius: 50%;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
-    margin-right: 8px;
+    margin-right: 10px;
     line-height: 1;
     vertical-align: middle;
 }
@@ -413,6 +421,7 @@ const cerrarDialogo = () => emit('cerrar');
     align-items: center;
     font-weight: 600;
     color: #606266;
+    padding-bottom: 8px !important;
 }
 
 :deep(.el-textarea.is-disabled .el-textarea__inner) {
@@ -522,27 +531,7 @@ const cerrarDialogo = () => emit('cerrar');
     font-size: 18px;
 }
 
-.form-number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    background-color: #409eff;
-    color: white;
-    border-radius: 50%;
-    font-size: 11px;
-    font-weight: bold;
-    margin-right: 10px;
-}
 
-:deep(.el-form-item__label) {
-    display: flex !important;
-    align-items: center;
-    font-weight: 600;
-    color: #606266;
-    padding-bottom: 8px !important;
-}
 
 .custom-dialog-style :deep(.el-dialog__header) {
     padding: 20px 25px 0 25px !important;

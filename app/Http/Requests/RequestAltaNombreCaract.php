@@ -27,16 +27,16 @@ class RequestAltaNombreCaract extends FormRequest
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
-    {   
+    {
         return [
-            'idNombre' => ['required', 'integer', 
-                                        function ($attribute, $value, $fail) {                                            
+            'idNombre' => ['required', 'integer',
+                                        function ($attribute, $value, $fail) {
                                             if (!Nombre::where('IdNombre', $value)->exists()) {
                                                 $fail("El $attribute no existe en la base de datos.");
                                             }
                                         }],
-            'idCaract' => ['required', 'integer', 
-                                        function ($attribute, $value, $fail) {                                            
+            'idCaract' => ['required', 'integer',
+                                        function ($attribute, $value, $fail) {
                                             if (!CatalogoNombre::where('IdCatNombre', $value)->exists()) {
                                                 $fail("El $attribute no existe en la base de datos.");
                                             }
@@ -47,13 +47,13 @@ class RequestAltaNombreCaract extends FormRequest
     public function withValidator($validator){
 
         $validator->after(function ($validator){
-           
+
             $exists = RelNombreCatalogo::where('IdNombre', $this->idNombre)
                                           ->where('IdCatNombre', $this->idCaract)
                                           ->exists();
 
             if($exists){
-                $validator->errors()->add('relacion', 'La relación entre taxón, y catalogo nombre ya existe.');
+                $validator->errors()->add('relacion', 'La característica ya ha sido asociada al taxón.');
             }
         });
     }

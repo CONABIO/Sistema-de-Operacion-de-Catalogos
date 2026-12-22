@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div>    
     <el-card class="box-card">
       <div class="common-layout">
         <el-container style="height: 98vh;">
@@ -12,7 +12,6 @@
                 <el-row>
                     <div class="dual-panel-container">
                             <el-card class="table-panel">
-                                    <!--span style="font-size: 20px; font-weight: bold;"-->
                                 <div class="header-row">
                                     <span  class="etiqueta">
                                         Cita(s) bibliografica(s) asociada(s) a:                                     
@@ -31,12 +30,13 @@
                                 <br/>
                                 <div style="flex: 1; overflow-y: auto; border: 1px solid #dcdfe6; border-radius: 4px; margin-top: 10px;">
                                     <TablaFiltrable :container-class="'main-section'" :columnas="columnasDefinidasBiblio"
-                                        v-model:datos = "bibliografiaRel" v-model:total-items="bibliografiaRel.length"
-                                        :opciones-filtro = "opcionesFiltroNomenclatura"
+                                        :datos="bibliografiaRel"
+                                        v-model:totalItems="totalBibliografiaRel"
                                         :origen = "true"
                                         :mostrarAcci = "true"
                                         :mostrarNuevo = "true"
                                         :mostrarSalir = "false"
+                                        :moduloSocat = "'RelNombreBiblio'"
                                         :highlight-current-row = "true"
                                         :alturaTabla = 275
                                         @eliminar-item = "manejarEliminarBiblio"
@@ -78,7 +78,8 @@
                                             :disabled = habObservaciones
                                             v-model="observacionRel">
                                     </el-input>
-                                    <el-button circle type="warning" :disabled="habObservaciones" @click="Guardar" >
+                                    <el-button circle type="warning" :disabled="habObservaciones" 
+                                                @click="Guardar" v-if="hasPermisos('RelNombreBiblio', 'Cambios')">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-usb-drive" viewBox="0 0 16 16">
                                             <path d="M6 .5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v4H6v-4ZM7 1v1h1V1H7Zm2 0v1h1V1H9ZM6 5a1 1 0 0 0-1 1v8.5A1.5 1.5 0 0 0 6.5 16h4a1.5 1.5 0 0 0 1.5-1.5V6a1 1 0 0 0-1-1H6Zm0 1h5v8.5a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5V6Z"/>
                                         </svg>
@@ -118,7 +119,7 @@
 </template>
 
 <script setup>
-    import { ref, h, onMounted, watchEffect } from 'vue';
+    import { ref, h, onMounted, watchEffect, watch } from 'vue';
     import TablaFiltrable from "@/Components/Biotica/TablaFiltrable.vue";
     import { ElLoading, ElMessageBox } from 'element-plus';
     import BotonAceptar from '@/Components/Biotica/BotonAceptar.vue';
@@ -127,6 +128,9 @@
     import BotonSalir from '@/Components/Biotica/SalirButton.vue';
     import Bibliografia from '@/Pages/Socat/Bibliografia/CuerpoBibliografia.vue';
     import DialogForm from '@/Components/Biotica/DialogGeneral.vue';
+    import usePermisos from '@/composables/usePermisos';
+
+    const { permisos } = usePermisos();
 
     // Props del componente
     const props = defineProps({
@@ -143,6 +147,8 @@
             default: 0
         }
     });
+
+    const totalBibliografiaRel = ref(0);
 
     const totalRegNom = ref(0);
     const tipRelacion = ref("");
@@ -173,6 +179,12 @@
         citaCompleta.value = row.Cita;
     }
 
+    const hasPermisos = (etiqueta, modulo) => {
+        const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+
+        return permiso[modulo];
+    };
+
     const crear = () => {        
         dialogFormVisibleBiblio.value = true;        
     };
@@ -183,13 +195,13 @@
             lock: true,
             text: "Loading",
             spinner: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path fill="none" d="M0 0h200v200H0z"></path><path fill="none" stroke-linecap="round" stroke="#53B0FF" stroke-width="15" transform-origin="center" d="M70 95.5V112m0-84v16.5m0 0a25.5 25.5 0 1 0 0 51 25.5 25.5 0 0 0 0-51Zm36.4 4.5L92 57.3M33.6 91 48 82.7m0-25.5L33.6 49m58.5 33.8 14.3 8.2"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1.1" values="0;-120" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></path><path fill="none" stroke-linecap="round" stroke="#53B0FF" stroke-width="15" transform-origin="center" d="M130 155.5V172m0-84v16.5m0 0a25.5 25.5 0 1 0 0 51 25.5 25.5 0 0 0 0-51Zm36.4 4.5-14.3 8.3M93.6 151l14.3-8.3m0-25.4L93.6 109m58.5 33.8 14.3 8.2"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1.1" values="0;120" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></path></svg>`,
-            backgroud: 'rgba(255,255,255,0.85)',
+            background: 'rgba(255,255,255,0.85)',
         });
 
         dialogFormVisibleBiblio.value = false;
         
         try{
-        
+        console.log("Este es el valor de datos: ", datos);
         const response = await axios.post('/alta-RelacionesBiblioNombre', { data: {biblioRel: datos,
                                                                                    taxAct: props.taxonAct.id}});
 
@@ -197,7 +209,6 @@
                                                                              
         } catch (error) {
             mostrarNotificacionError('Aviso', error.response.data.message, 'error');
-            console.log("Error 422:", error.response.data.message);
         }
         
         loading.close();
@@ -219,6 +230,9 @@
                                                                                           taxAct: props.taxonAct.id}});
                 
                 bibliografiaRel.value = response.data;
+
+                observacionRel.value = "";
+                citaCompleta.value = "";
 
                 mostrarNotificacion('Eliminación Exitosa', `La relación con la bibliografia fue eliminada correctamente.`, 'success');
             } catch (apiError) {
@@ -333,6 +347,13 @@
         bibliografiaRel.value = props.referencias;
     });
 
+    watch(
+        () => bibliografiaRel.value.length,
+        (nuevoTotal) => {
+            totalBibliografiaRel.value = nuevoTotal;
+        },
+        { immediate: true }
+    );
 
 </script>
 <style scoped>
@@ -379,8 +400,6 @@
     .table-panel :deep(.el-table__body tr.current-row > td) {
         background-color: #ddf6dd !important;
         color: #0d6efd !important;
-        /*background-color: #3c793c !important;
-        color: #18a72b !important;*/
         font-weight: bold;
     }
 </style>

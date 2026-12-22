@@ -36,10 +36,10 @@ class AutorTaxonController extends Controller
 
     public function buscaAutoresRel(Request $request)
     {
-        Log::info("Entre a buscar lo autores: " . $request->ids);
+        
         $ids = explode(',', $request->ids);
         $autores = AutorTaxon::whereIn('IdAutorTaxon', $ids)->get();
-        Log::info(json_encode($autores, JSON_PRETTY_PRINT));
+        
         return response()->json([
             'status' => 200,
             'autores' => $autores
@@ -149,7 +149,7 @@ class AutorTaxonController extends Controller
             if ($existingAutorTaxon) {
                 return response()->json([
                     'status' => 400,
-                    'message' => 'Ya existe un autor con el mismo Nombre de Autoridad y Grupo Taxonómico.',
+                    'message' => 'Ya existe un autor con el mismo nombre de Autoridad y Grupo Taxonómico.',
                     'idExistente' => $existingAutorTaxon->IdAutorTaxon
                 ], 400);
             }
@@ -163,7 +163,7 @@ class AutorTaxonController extends Controller
 
             return response()->json([
                 'status' => 200,
-                'message' => 'La autoridad taxonómica se dio de alta con éxito',
+                'message' => 'La autoridad taxonómica se dio de alta con éxito.',
                 'autorTaxon' => $autorTaxon
             ], 200);
         } catch (Exception $e) {
@@ -207,7 +207,7 @@ class AutorTaxonController extends Controller
 
             return response()->json([
                 'data' => $autorTaxon,
-                'message' => 'AutorTaxon Actualizado Exitosamente',
+                'message' => 'AutorTaxon actualizado exitosamente.',
             ], 200);
         } catch (Exception $e) {
             Log::error("Error updating AutorTaxon: {$e->getMessage()}");
@@ -217,21 +217,53 @@ class AutorTaxonController extends Controller
 
     public function destroy($id)
     {
-        Log::info("Intentando eliminar autor con ID: {$id}");
         $autorTaxon = AutorTaxon::find($id);
-        Log::info("AutorTaxon encontrado:", (array) $autorTaxon);
+        
         if (!$autorTaxon) {
             Log::warning("AutorTaxon no encontrado con ID: {$id}");
             return response()->json(['message' => 'AutorTaxon not found'], 404);
         }
         try {
+            $relaciones = DB::connection('catcentral')->table('RelNombreAutor')
+                ->join('Nombre', 'Nombre.IdNombre', '=', 'RelNombreAutor.IdNombre')
+                ->where('RelNombreAutor.IdAutorTaxon', $id)
+                ->select('Nombre.IdNombre', 'Nombre.Nombre')
+                ->distinct()
+                ->orderBy('Nombre.Nombre')
+                ->get();
+
+            if ($relaciones->isNotEmpty()) {
+                return response()->json([
+                    'message' => 'La autoridad taxonómica tiene nombres taxonómicos asociados.',
+                    'relaciones' => $relaciones,
+                ], 409);
+            }
+
             $autorTaxon->delete();
-            Log::info("AutorTaxon eliminado con ID: {$id}");
-            return response()->json(['message' => 'AutorTaxon deleted successfully'], 200);
+            
+            return response()->json(['message' => 'AutorTaxon eliminado exitosamente.'], 200);
         } catch (\Exception $e) {
             Log::error("Error al eliminar AutorTaxon con ID: {$id}: " . $e->getMessage());
-            return response()->json(['message' => 'Error al eliminar el AutorTaxon'], 500);
+            return response()->json(['message' => 'Error al eliminar el autorTaxon.'], 500);
         }
+    }
+
+    public function relaciones($id)
+    {
+        $autorTaxon = AutorTaxon::find($id);
+        if (!$autorTaxon) {
+            return response()->json(['message' => 'AutorTaxon not found'], 404);
+        }
+
+        $relaciones = DB::connection('catcentral')->table('RelNombreAutor')
+            ->join('Nombre', 'Nombre.IdNombre', '=', 'RelNombreAutor.IdNombre')
+            ->where('RelNombreAutor.IdAutorTaxon', $id)
+            ->select('Nombre.IdNombre', 'Nombre.Nombre')
+            ->distinct()
+            ->orderBy('Nombre.Nombre')
+            ->get();
+
+        return response()->json(['relaciones' => $relaciones]);
     }
 
 
@@ -242,7 +274,9 @@ class AutorTaxonController extends Controller
         $sortBy = $request->sortBy ?? 'NombreAutoridad';
         $sortOrder = $request->sortOrder ?? 'asc';
         $registroReferencia = AutorTaxon::find($id);
-        if (!$registroReferencia) return response()->json(['page' => 1]);
+        if (!$registroReferencia){
+                return response()->json(['page' => 1]);
+            }
         $operador = (strtolower($sortOrder) === 'asc') ? '<' : '>';
         $posicion = AutorTaxon::where(function ($query) use ($registroReferencia, $operador, $sortBy) {
             $valor = $registroReferencia->{$sortBy};

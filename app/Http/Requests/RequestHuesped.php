@@ -57,7 +57,6 @@ class RequestHuesped
     }
 
     public function withValidator($validator){
-        //Log::info('Request completo:', $this->all());
 
         $validator->after(function ($validator){
 
@@ -89,7 +88,6 @@ class RequestHuesped
 
             //Valida que la relacion no exista 
             if($exists){
-                log::info("La relación que intenta crear ya existe");
                 $validator->errors()->add('relacion', 'La relación entre estos taxones ya existe.');
             }
 
@@ -106,8 +104,9 @@ class RequestHuesped
                 )
             ){
                      $validator->errors()->add('validos', "El vertebrado o parásito no pertenece a un grupo válido. 
-                                                            Vertebrados: ANFIB, AVES, MAMIF, PECES, REPTI. 
-                                                            Parásitos: ARACH, COLEO, DIPTE, HYMEN, INSEC, NEMAT, ACANT, ANNEL, CESTO, CRUST, MONOG, PROT, MYXOZ, TREMA.");
+                                                            Vertebrados: ANFIB, AVES, MAMIF, PECES, REPTI, PLANT, GIMNO, ART5HR, ONYCH, ACANT. 
+                                                            Parásitos: ARACH, COLEO, DIPTE, HYMEN, INSEC, NEMAT, ACANT, ANNEL, CESTO, CRUST, 
+                                                                        MONOG, PROT, MYXOZ, TREMA, FUNGI, MYXOM, PLANT.");
             }
         });
     }
