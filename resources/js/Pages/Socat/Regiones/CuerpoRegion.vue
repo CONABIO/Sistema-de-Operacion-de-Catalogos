@@ -289,7 +289,8 @@ const props = defineProps({
     treeDataProp: { type: Array, required: true, default: () => [] },
     tiposDeRegionProp: { type: Array, required: true, default: () => [] },
     tiposDeRegionTreeProp: { type: Array, required: true, default: () => [] },
-    modal: { type:Boolean, required:false, default:false }
+    modal: { type:Boolean, required:false, default:false },
+    traspaso: { type: Boolean, required:false, default: true }
 });
 
 
@@ -1424,7 +1425,7 @@ const proceedWithDeletion = (nodeId, nombre) => {
                         <div class="right-header-content">
                             <div class="action-group">
 
-                                <BotonTraspaso v-if="modal && hasPermisos(moduloSocat, 'Altas')" @traspasa="onTraspasarRegion" />
+                                <BotonTraspaso v-if="traspaso && hasPermisos(moduloSocat, 'Altas')" @traspasa="onTraspasarRegion" />
 
                                 <el-tooltip class="item" effect="dark" content="Ingresar">
                                     <el-button type="primary" circle @click="intentarAbrirModalInsertar"

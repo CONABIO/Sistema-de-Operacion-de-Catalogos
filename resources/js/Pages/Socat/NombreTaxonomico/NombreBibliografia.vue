@@ -30,8 +30,8 @@
                                 <br/>
                                 <div style="flex: 1; overflow-y: auto; border: 1px solid #dcdfe6; border-radius: 4px; margin-top: 10px;">
                                     <TablaFiltrable :container-class="'main-section'" :columnas="columnasDefinidasBiblio"
-                                        v-model:datos = "bibliografiaRel" v-model:total-items="bibliografiaRel.length"
-                                        :opciones-filtro = "opcionesFiltroNomenclatura"
+                                        :datos="bibliografiaRel"
+                                        v-model:totalItems="totalBibliografiaRel"
                                         :origen = "true"
                                         :mostrarAcci = "true"
                                         :mostrarNuevo = "true"
@@ -119,7 +119,7 @@
 </template>
 
 <script setup>
-    import { ref, h, onMounted, watchEffect } from 'vue';
+    import { ref, h, onMounted, watchEffect, watch } from 'vue';
     import TablaFiltrable from "@/Components/Biotica/TablaFiltrable.vue";
     import { ElLoading, ElMessageBox } from 'element-plus';
     import BotonAceptar from '@/Components/Biotica/BotonAceptar.vue';
@@ -147,6 +147,8 @@
             default: 0
         }
     });
+
+    const totalBibliografiaRel = ref(0);
 
     const totalRegNom = ref(0);
     const tipRelacion = ref("");
@@ -199,7 +201,7 @@
         dialogFormVisibleBiblio.value = false;
         
         try{
-        
+        console.log("Este es el valor de datos: ", datos);
         const response = await axios.post('/alta-RelacionesBiblioNombre', { data: {biblioRel: datos,
                                                                                    taxAct: props.taxonAct.id}});
 
@@ -345,6 +347,13 @@
         bibliografiaRel.value = props.referencias;
     });
 
+    watch(
+        () => bibliografiaRel.value.length,
+        (nuevoTotal) => {
+            totalBibliografiaRel.value = nuevoTotal;
+        },
+        { immediate: true }
+    );
 
 </script>
 <style scoped>

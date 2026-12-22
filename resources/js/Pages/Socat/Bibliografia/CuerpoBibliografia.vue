@@ -642,6 +642,7 @@ const traspasaBiblio = () => {
       observacionRel: observacionRel.value
     }
     biblioRelacion.value.push(nuevaRelacion);
+    observacionRel.value = "";
     mostrarNotificacion("Aviso", "Se ha creado la relacion Taxón-Nombre común-Región-Bibliografía correctamente", "success");
   } else {
     mostrarNotificacion("Aviso", "La referencia bibliográfica ya se encuentra relacionada.", "warning");
