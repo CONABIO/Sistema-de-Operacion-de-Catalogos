@@ -82,21 +82,7 @@ class User extends Authenticatable
         return $this->belongsTo(rol::class,'IdRol', 'IdRol');
     }
 
-    /*public function scopeusrRol($query)
-    {
-        return $query
-            ->join('Rol as r', 'r.IdRol', '=', 'users.IdRol')
-            ->select([
-                'users.Alias',
-                'users.name',
-                'users.email',
-                'r.Perfil',
-                'r.Nombre_Perfil',
-                'r.Descripcion',
-            ]);
-    }*/
-
-    public function scopePermisos($query, $idUsuario) {
+    /*public function scopePermisos($query, $idUsuario) {
         if ($idUsuario) {
             // Esto está bien configurado, con los nombres de tablas correctos
             return DB::select("
@@ -111,5 +97,28 @@ class User extends Authenticatable
                              WHERE users.id = ?",[$idUsuario]);
         }
         return $query;
+    }*/
+
+    public function scopePermisos($query, $idUsuario)
+    {
+        if (!$idUsuario) {
+            return $query;
+        }
+
+        $modulos = (new ModuloSocat())->getTable();
+
+        // Utilizar la misma conexión y catálogo que la administración.
+        return DB::connection($this->getConnectionName())->table('users as u')
+            ->join('relmodulorol as r', 'u.IdRol', '=', 'r.IdRol')
+            ->join($modulos.' as m', 'r.IdModulo', '=', 'm.IdModulo')
+            ->where('u.id', $idUsuario)
+            ->select('m.NombreModulo', 'r.Altas', 'r.Bajas', 'r.Cambios', 'r.Visible')
+            ->get()->map(function ($fila) {
+                // 0 y 1 numéricos para conservar la semántica de las vistas.
+                foreach (['Altas', 'Bajas', 'Cambios', 'Visible'] as $campo) {
+                    $fila->$campo = (int) ((int) $fila->$campo === 1);
+                }
+                return $fila;
+            })->all();
     }
 }
