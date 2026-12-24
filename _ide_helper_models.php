@@ -325,6 +325,9 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre cargaHijos($id)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre cargaReferencias($id)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre cargaRelaciones($id)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre conteoRelacionados($idNombre)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre conteoSimple($categ, $catalog)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre conteoTaxon($categ, $catalog, $taxon)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre filtraArbol($categ, $catalog)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre filtraArbolTaxCat($categ, $catalog, $taxon)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Nombre newModelQuery()
@@ -517,6 +520,31 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegion whereSubio($value)
  */
 	class RelNomNomComunRegion extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $IdNomComun Identificador del nombre común.
+ * @property int $IdNombre Identificador del taxón.
+ * @property int $IdRegion Identificador de la región.
+ * @property int $IdBibliografia Identificador de la bibliografia.
+ * @property string|null $Observaciones Observaciones referentes a la asociación.
+ * @property string $FechaCaptura Fecha de captura del registro.
+ * @property string|null $FechaModificacion Fecha de modificación del registro.
+ * @property string|null $Marca
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereFechaCaptura($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereFechaModificacion($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereIdBibliografia($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereIdNomComun($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereIdNombre($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereIdRegion($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereMarca($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RelNomNomComunRegionBiblio whereObservaciones($value)
+ */
+	class RelNomNomComunRegionBiblio extends \Eloquent {}
 }
 
 namespace App\Models{
