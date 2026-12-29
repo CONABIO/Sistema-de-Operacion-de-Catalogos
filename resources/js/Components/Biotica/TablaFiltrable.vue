@@ -93,10 +93,14 @@ const handleVisibleChange = (visible, prop) => {
 };
 
 const hasPermisos = (modulo) => {
-    if(props.moduloSocat != ""){
-    const permiso = permisos.find(item => item.NombreModulo === props.moduloSocat);
-    return permiso[modulo];
-    }else{return false};
+    if (!props.moduloSocat) return false;
+
+    const permiso = permisos.find(
+        item => item.NombreModulo === props.moduloSocat
+    );
+
+    return permiso?.[modulo] ?? false;
+    
   };
 
 const buscarExterno = async (columna, valor) => {

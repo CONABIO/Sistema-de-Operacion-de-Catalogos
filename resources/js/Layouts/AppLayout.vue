@@ -14,6 +14,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+
 const authUser = page.props.auth.user || [];
 
 const showingNavigationDropdown = ref(false);
@@ -137,15 +138,7 @@ const logout = () => {
                                         </span>
                                     </template>
 
-                                    <template #content>
-                                        <!-- Account Management -->
-                                        <div class="block px-4 py-2 text-xs text-gray-400">
-                                            Manage Account
-                                        </div>
-
-                                        <DropdownLink :href="route('users.index')">
-                                            Usuarios
-                                        </DropdownLink>
+                                    <template #content>                                    
 
                                         <DropdownLink :href="route('profile.show')">
                                             Profile
@@ -224,9 +217,7 @@ const logout = () => {
 
                         <div class="mt-3 space-y-1">
                             <MenuBio :users="authUser" />
-                            <ResponsiveNavLink :href="route('users.index')" :active="route().current('users.index')">
-                                Usuarios
-                            </ResponsiveNavLink>
+
                             <ResponsiveNavLink :href="route('profile.show')" :active="route().current('profile.show')">
                                 Profile
                             </ResponsiveNavLink>

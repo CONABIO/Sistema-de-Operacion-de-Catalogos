@@ -46,4 +46,21 @@ class UserController extends Controller
         return $roles;
     }
    
+    public function cambiaPerfil(Request $request){
+
+        Log::info($request);
+        $usuario = User::find($request['usr']['id']);
+             
+        $usuario->update(['Alias' => $request['usr']['Alias'],
+                          'name' => $request['usr']['name'],
+                          'email' => $request['usr']['email'],
+                          'IdRol' => $request['usr']['IdRol']]);
+
+        $usuario->save();
+
+        $usuarios = User::all();
+
+        return $usuarios;
+    } 
+
 }

@@ -56,6 +56,7 @@ Route::middleware([
     Route::get('/cargar-usuarios', [UserController::class, 'cargaUsuarios']);
     Route::get('/carga-perfiles', [UserController::class, 'cargaPerfiles']);
     Route::delete('/elimina-usuario', [UserController::class, 'eliminaUsuario']);
+    Route::post('/actualizaUsr', [UserController::class, 'cambiaPerfil']);
     
     //Rutas definidas para Socat
     Route::get('/busca-autor', [AutorTaxonController::class, 'buscaAutor']);
