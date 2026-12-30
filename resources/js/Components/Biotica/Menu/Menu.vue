@@ -21,7 +21,9 @@ const routeMap = {
     '2-9': 'regiones.index',
     '2-10': 'objetos-externos.index',
     '3-1': 'nombreTax.index',
-    '4': 'bibliografias.index'
+    '4': 'bibliografias.index',
+    '5': 'users.index',
+    '6': 'permisos-perfiles.index'
 };
 
 const handleSelect = (index) => {
@@ -61,7 +63,8 @@ const verificarCarga = () => {
 
 const hasPermisos = (etiqueta) => {
     const permiso = permisos.value.find(item => item.NombreModulo === etiqueta);
-    return permiso?.Visible || false;
+    //return permiso?.Visible || false;
+    return Number(permiso?.Visible) === 1;
 };
 
 watch(
@@ -99,6 +102,14 @@ watch(
 
             <el-menu-item index="4" v-if="hasPermisos('MnuCatBiblio')">
                 Bibliografía
+            </el-menu-item>
+
+            <el-menu-item index="5" v-if="hasPermisos('MnuUsuarios')">
+                Usuarios
+            </el-menu-item>
+            
+            <el-menu-item index="6" v-if="hasPermisos('AdmPermisosPerfiles')">
+                Administración de perfiles
             </el-menu-item>
         </el-menu>
 

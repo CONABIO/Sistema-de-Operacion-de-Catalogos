@@ -26,6 +26,7 @@ use App\Http\Controllers\RelNombreNomComunController;
 use App\Http\Controllers\RelNombreCaracteristicasController;
 use App\Http\Controllers\RelNombreRegionController;
 use App\Http\Controllers\TraspasoInformacionController;
+use App\Http\Controllers\RolController;
 use App\Models\Mime;
 
 const RUTA_AUTORES = '/autores';
@@ -55,10 +56,21 @@ Route::middleware([
     Route::get('/cargar-usuarios', [UserController::class, 'cargaUsuarios']);
     Route::get('/carga-perfiles', [UserController::class, 'cargaPerfiles']);
     Route::delete('/elimina-usuario', [UserController::class, 'eliminaUsuario']);
+    Route::post('/actualizaUsr', [UserController::class, 'cambiaPerfil']);
     
     //Rutas definidas para Socat
     Route::get('/busca-autor', [AutorTaxonController::class, 'buscaAutor']);
     Route::get(RUTA_AUTORES, [AutorTaxonController::class, 'Index'])->name('autorTaxon.index');
+
+
+    //Rutas de perfiles
+    Route::prefix('administracion/permisos-perfiles')->name('permisos-perfiles.')->group(function () {
+        Route::get('/', [RolController::class, 'index'])->name('index');
+        Route::post('/', [RolController::class, 'store'])->name('store');
+        Route::get('/{idRol}', [RolController::class, 'show'])->whereNumber('idRol')->name('show');
+        Route::put('/{idRol}/datos', [RolController::class, 'updateDatos'])->whereNumber('idRol')->name('datos');
+        Route::put('/{idRol}', [RolController::class, 'update'])->whereNumber('idRol')->name('update');
+    });
 });
 
 
