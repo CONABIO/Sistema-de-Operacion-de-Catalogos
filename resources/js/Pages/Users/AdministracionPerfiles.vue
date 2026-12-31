@@ -236,6 +236,7 @@ async function guardarDatosPerfil() {
     errorPerfil.value = '';
     try {
         const opciones = { headers: { Accept: 'application/json' } };
+        console.log('Ruta de creación: ++++++', props.rutaPermisos);
         const respuesta = editar
             ? await axios.put(url(rolActual.value) + '/datos', { Nombre_Perfil: datos.Nombre_Perfil, Descripcion: datos.Descripcion, revision: revision.value }, opciones)
             : await axios.post(props.rutaPermisos, datos, opciones);

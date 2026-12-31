@@ -49,6 +49,7 @@ class RolController extends Controller
             'Nombre_Perfil' => ['required', 'string', 'max:100'],
             'Descripcion' => ['required', 'string', 'max:191'],
         ]);
+
         $datos = array_map('trim', $datos);
         $resultado = $this->crear($datos, $acceso, $request->user());
 
@@ -305,13 +306,15 @@ class RolController extends Controller
             if ($existe) {
                 throw ValidationException::withMessages(['Perfil' => 'Ya existe un perfil con esa clave.']);
             }
-
+       
             $id = (int) Rol::on($db->getName())->toBase()->insertGetId([
                 'Perfil' => $datos['Perfil'],
                 'Nombre_Perfil' => $datos['Nombre_Perfil'],
                 'Descripcion' => $datos['Descripcion'],
             ], 'IdRol');
 
+            Log::info("Esto vale Id");
+            Log::info($id);
             // SOCAT tiene componentes que esperan encontrar una relación por
             // cada módulo. Inicializar todas las filas con permisos en cero.
             $filas = $db->table($tabla)->pluck('IdModulo')->map(fn ($idModulo) => [
