@@ -708,10 +708,13 @@ const loading = ElLoading.service({
 }
 //Funcion para validae la visbilidad de los objetos 
 const hasPermisos = (etiqueta, modulo) => {
+  if (!etiqueta || !modulo) return false;
 
-  const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+  const permiso = permisos?.find(
+    item => item.NombreModulo === etiqueta
+  );
 
-  return permiso[modulo];
+  return permiso?.[modulo] ?? false;
 };
 
 const handlePageChange = (page) => {

@@ -22,7 +22,8 @@ const routeMap = {
     '2-10': 'objetos-externos.index',
     '3-1': 'nombreTax.index',
     '4': 'bibliografias.index',
-    '5': 'permisos-perfiles.index'
+    '5': 'users.index',
+    '6': 'permisos-perfiles.index'
 };
 
 const handleSelect = (index) => {
@@ -103,7 +104,11 @@ watch(
                 Bibliografía
             </el-menu-item>
 
-            <el-menu-item index="5" v-if="hasPermisos('AdmPermisosPerfiles')">
+            <el-menu-item index="5" v-if="hasPermisos('MnuUsuarios')">
+                Usuarios
+            </el-menu-item>
+            
+            <el-menu-item index="6" v-if="hasPermisos('AdmPermisosPerfiles')">
                 Administración de perfiles
             </el-menu-item>
         </el-menu>

@@ -227,13 +227,14 @@ const cerrarBiblio = async (bibliografiasSeleccionadas) => {
 };
 
 const hasPermisos = (etiqueta, modulo) => {
-    const permiso = permisos.find(item => item.NombreModulo === etiqueta);
+    if (!etiqueta || !modulo) return false;
 
-    return permiso[modulo];
+    const permiso = permisos.find(
+      item => item.NombreModulo === etiqueta
+    );
+
+    return permiso?.[modulo] ?? false;
 };
-
-
-
 
 const handleGrupoRowClick = (row) => {
   if (!row) return;
